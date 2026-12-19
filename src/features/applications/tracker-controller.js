@@ -50,6 +50,9 @@ export function initializeTracker() {
       return "Saved applications could not be read. Reload the page before making changes.";
     }
     try {
+      if (JSON.stringify(browserStorage.loadApplications()) !== JSON.stringify(applications)) {
+        return "Applications changed in another tab. Reload this page before saving.";
+      }
       browserStorage.saveApplications(nextApplications);
     } catch {
       return "This browser could not save your changes. Check that local storage is available and try again.";
@@ -352,7 +355,6 @@ export function initializeTracker() {
 
   listen(get("search"), "input", render);
   listen(get("status-filter"), "change", render);
-  listen(get("add-application"), "click", () => openEditor());
   listen(get("paste-placement-notice"), "click", () => openEditor(null, true));
   listen(get("placement-notice-text"), "input", (event) => {
     fillFromPlacementNotice(event.target.value);

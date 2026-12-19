@@ -1,0 +1,422 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Application — CampusTrack</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#1B5E3F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D4EDE0',
+        'light-on-primary-container': '#0B3B24',
+        'light-secondary': '#446557',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DFECE5',
+        'light-on-secondary-container': '#243F34',
+        'light-tertiary': '#2D6A4F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#D8F0E3',
+        'light-on-tertiary-container': '#0D3B26',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDBCA',
+        'light-on-warning-container': '#331200',
+        'light-info': '#1D4ED8',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#DBEAFE',
+        'light-on-info-container': '#1E3A8A',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-background': '#F2F5F3',
+        'light-on-background': '#131E18',
+        'light-surface': '#F2F5F3',
+        'light-surface-dim': '#DCE4DF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EBF0EC',
+        'light-surface-container': '#E4EBE6',
+        'light-surface-container-high': '#DCE5DF',
+        'light-surface-container-highest': '#D4DFD7',
+        'light-on-surface': '#131E18',
+        'light-surface-variant': '#DCE5DF',
+        'light-on-surface-variant': '#404942',
+        'light-outline': '#6E7A72',
+        'light-outline-variant': '#C4D0C8',
+        'light-inverse-surface': '#28332C',
+        'light-inverse-on-surface': '#E7F4EA',
+        'light-inverse-primary': '#93D5AE',
+        'dark-primary': '#93D5AE',
+        'dark-on-primary': '#003822',
+        'dark-primary-container': '#1B5E3F',
+        'dark-on-primary-container': '#D4EDE0',
+        'dark-secondary': '#ABCEBE',
+        'dark-on-secondary': '#15362A',
+        'dark-secondary-container': '#2F4F42',
+        'dark-on-secondary-container': '#C6EBD9',
+        'dark-tertiary': '#95D4B3',
+        'dark-on-tertiary': '#003824',
+        'dark-tertiary-container': '#1E5D43',
+        'dark-on-tertiary-container': '#D8F0E3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-warning': '#FFB68E',
+        'dark-on-warning': '#532200',
+        'dark-warning-container': '#763300',
+        'dark-on-warning-container': '#FFDBCA',
+        'dark-info': '#93C5FD',
+        'dark-on-info': '#1E3A8A',
+        'dark-info-container': '#1E40AF',
+        'dark-on-info-container': '#DBEAFE',
+        'dark-success': '#86EFAC',
+        'dark-on-success': '#14532D',
+        'dark-success-container': '#166534',
+        'dark-on-success-container': '#DCFCE7',
+        'dark-background': '#0B1610',
+        'dark-on-background': '#D9E6DC',
+        'dark-surface': '#0B1610',
+        'dark-surface-dim': '#0B1610',
+        'dark-surface-bright': '#313C35',
+        'dark-surface-container-lowest': '#06100B',
+        'dark-surface-container-low': '#131E18',
+        'dark-surface-container': '#17221C',
+        'dark-surface-container-high': '#212C26',
+        'dark-surface-container-highest': '#2C3731',
+        'dark-on-surface': '#D9E6DC',
+        'dark-surface-variant': '#404942',
+        'dark-on-surface-variant': '#BFC9C0',
+        'dark-outline': '#8A938B',
+        'dark-outline-variant': '#404942',
+        'dark-inverse-surface': '#D9E6DC',
+        'dark-inverse-on-surface': '#28332C',
+        'dark-inverse-primary': '#296A4A',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+        'page-margin-mobile': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Wix Madefor Display"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- White Header (Task Flow: Back + Brand) -->
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+      <div class="max-w-[1200px] mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <a href="../desktop-home/DesktopHome.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_back</span>
+            <span>Back to Home</span>
+          </a>
+          <span class="text-light-outline-variant" aria-hidden="true">|</span>
+          <div class="inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">business_center</span>
+            <span class="font-headline text-title-md text-light-on-surface">CampusTrack</span>
+          </div>
+        </div>
+
+        <div id="auth-status-pill" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">person</span>
+          <span id="auth-status-text" class="font-label text-label-md">Guest draft mode</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-page-margin py-gutter-xl grid grid-cols-12 gap-gutter-xl items-start">
+      <!-- Left Column: Optional Paste Placement Notice Shortcut -->
+      <section class="col-span-5 flex flex-col gap-gutter-md">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary-container text-light-on-primary-container">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_paste</span>
+            </span>
+            <div>
+              <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Paste placement notice</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Optional shortcut to auto-fill an editable draft</p>
+            </div>
+          </header>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Campus placement email or WhatsApp notice</span>
+            <textarea id="notice-input" rows="6" placeholder="Paste notice text here (company, role, deadline, CGPA/branch eligibility, rounds)..." class="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"></textarea>
+          </label>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button id="btn-generate-draft" type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-xs bg-light-surface-container-lowest text-light-primary border border-light-outline-variant px-gutter-md py-gutter-sm min-h-[40px] rounded hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">content_paste</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Generate Draft</span>
+            </button>
+
+            <button id="btn-sample-notice" type="button" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary hover:underline px-gutter-sm py-gutter-xs cursor-pointer">
+              <span>Fill sample notice</span>
+            </button>
+          </div>
+
+          <p id="draft-feedback" class="font-body text-body-md text-light-success hidden" role="status">
+            Draft generated. Review and edit any field on the right.
+          </p>
+        </article>
+      </section>
+
+      <!-- Right Column: Application Form -->
+      <section class="col-span-7">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+          <header class="flex flex-col gap-gutter-xs border-b border-light-outline-variant pb-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Application Details</h1>
+              <span id="signed-in-badge" class="hidden inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-md">
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">check_circle</span>
+                <span>Signed in · Ready to save</span>
+              </span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+              Fill in your application details below. Guests can complete the draft before signing in.
+            </p>
+          </header>
+
+          <form id="application-form" class="flex flex-col gap-gutter-md">
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Company name</span>
+                <input id="field-company" type="text" value="Stripe" placeholder="e.g. Stripe" required class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+
+              <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Role</span>
+                <input id="field-role" type="text" value="Software Engineer Intern" placeholder="e.g. Software Engineer Intern" required class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+            </div>
+
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Application deadline</span>
+                <div class="relative flex items-center">
+                  <span aria-hidden="true" class="material-symbols-outlined text-body-lg text-light-on-surface-variant absolute left-gutter-md pointer-events-none">calendar_today</span>
+                  <input id="field-deadline" type="date" value="2026-12-19" required class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant pl-gutter-xl pr-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </div>
+              </label>
+
+              <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Eligibility</span>
+                <input id="field-eligibility" type="text" value="CS / IT, 7.5+ CGPA, 2027 Batch" placeholder="e.g. CS / IT, 7.5+ CGPA" class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+            </div>
+
+            <!-- Hiring Rounds -->
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <div class="inline-flex items-center gap-gutter-xs">
+                  <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">timeline</span>
+                  <span class="font-label text-label-md text-light-on-surface">Hiring rounds</span>
+                </div>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Comma-separated stages</span>
+              </div>
+              <input id="field-rounds" type="text" value="Resume Screen, Online Assessment, Technical Interview, HR Round" class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <!-- Connected Dots Preview -->
+              <div id="rounds-preview" class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs"></div>
+            </div>
+
+            <footer class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-gutter-md">
+              <p id="save-hint" class="font-body text-body-md text-light-on-surface-variant">
+                Next: Sign in to save this application to your dashboard.
+              </p>
+
+              <a id="btn-add-application" href="../desktop-login/DesktopLogin.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[44px] rounded hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">business_center</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Add Application</span>
+              </a>
+            </footer>
+          </form>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      function safeGet(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+      function safeSet(key, val) { try { sessionStorage.setItem(key, val); } catch (e) {} }
+
+      var params = new URLSearchParams(window.location.search);
+      var isSignedIn = params.get('signedIn') === '1' || safeGet('ct_signed_in') === '1';
+
+      var companyEl = document.getElementById('field-company');
+      var roleEl = document.getElementById('field-role');
+      var deadlineEl = document.getElementById('field-deadline');
+      var eligibilityEl = document.getElementById('field-eligibility');
+      var roundsEl = document.getElementById('field-rounds');
+      var roundsPreviewEl = document.getElementById('rounds-preview');
+      var addBtn = document.getElementById('btn-add-application');
+
+      // Restore draft if present
+      var savedDraftRaw = safeGet('ct_draft');
+      if (savedDraftRaw) {
+        try {
+          var d = JSON.parse(savedDraftRaw);
+          if (d.company) companyEl.value = d.company;
+          if (d.role) roleEl.value = d.role;
+          if (d.deadline) deadlineEl.value = d.deadline;
+          if (d.eligibility) eligibilityEl.value = d.eligibility;
+          if (d.rounds) roundsEl.value = d.rounds;
+        } catch (e) {}
+      }
+
+      function syncHref() {
+        if (isSignedIn) {
+          addBtn.setAttribute('href', '../desktop-dashboard/DesktopDashboard.html?saved=1');
+        } else {
+          var q = '?company=' + encodeURIComponent(companyEl.value.trim() || 'Stripe') + '&role=' + encodeURIComponent(roleEl.value.trim() || 'Software Engineer Intern');
+          addBtn.setAttribute('href', '../desktop-login/DesktopLogin.html' + q);
+        }
+      }
+      syncHref();
+      companyEl.addEventListener('input', syncHref);
+      roleEl.addEventListener('input', syncHref);
+
+      if (isSignedIn) {
+        document.getElementById('auth-status-text').textContent = 'Maya Patel (Signed in)';
+        document.getElementById('signed-in-badge').classList.remove('hidden');
+        document.getElementById('save-hint').textContent = 'Click Add Application to save directly to your dashboard.';
+      }
+
+      function renderRoundsPreview() {
+        var parts = roundsEl.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        roundsPreviewEl.innerHTML = '';
+        parts.forEach(function (name, idx) {
+          var item = document.createElement('div');
+          item.className = 'inline-flex items-center gap-1';
+          item.innerHTML = '<span class="w-2.5 h-2.5 rounded-full ' + (idx === 0 ? 'bg-light-primary' : 'border-2 border-light-primary bg-light-surface-container-lowest') + '"></span>' +
+            '<span class="font-label text-label-sm text-light-on-surface-variant">' + name + '</span>' +
+            (idx < parts.length - 1 ? '<span class="w-4 h-0.5 bg-light-outline-variant mx-1"></span>' : '');
+          roundsPreviewEl.appendChild(item);
+        });
+      }
+      renderRoundsPreview();
+      roundsEl.addEventListener('input', renderRoundsPreview);
+
+      document.getElementById('btn-sample-notice').addEventListener('click', function () {
+        document.getElementById('notice-input').value =
+          'Placement Notice: Notion is hiring Software Engineer Interns (Summer 2027). Deadline: Dec 19, 2026 5:00 PM. Eligibility: B.Tech CS/IT, 8.0+ CGPA, no active backlogs. Rounds: Resume Screen, Take-Home Project, Technical Pair Interview, Final Culture Chat.';
+      });
+
+      document.getElementById('btn-generate-draft').addEventListener('click', function () {
+        var text = document.getElementById('notice-input').value.trim();
+        if (!text) {
+          text = 'Placement Notice: Notion is hiring Software Engineer Interns (Summer 2027). Deadline: Dec 19, 2026. Eligibility: B.Tech CS/IT, 8.0+ CGPA. Rounds: Resume Screen, Take-Home Project, Technical Pair Interview, Final Culture Chat.';
+          document.getElementById('notice-input').value = text;
+        }
+        if (/notion/i.test(text)) {
+          companyEl.value = 'Notion';
+          roleEl.value = 'Software Engineer Intern';
+          deadlineEl.value = '2026-12-19';
+          eligibilityEl.value = 'B.Tech CS/IT, 8.0+ CGPA, no backlogs';
+          roundsEl.value = 'Resume Screen, Take-Home Project, Technical Pair Interview, Final Culture Chat';
+        } else {
+          companyEl.value = 'Linear';
+          roleEl.value = 'Product Engineer Intern';
+          deadlineEl.value = '2026-12-19';
+          eligibilityEl.value = 'All CS / Design branches, 7.5+ CGPA';
+          roundsEl.value = 'Resume Screen, Work Trial, Engineering Interview';
+        }
+        renderRoundsPreview();
+        syncHref();
+        document.getElementById('draft-feedback').classList.remove('hidden');
+      });
+
+      addBtn.addEventListener('click', function () {
+        var draft = {
+          company: companyEl.value.trim() || 'Stripe',
+          role: roleEl.value.trim() || 'Software Engineer Intern',
+          deadline: deadlineEl.value || '2026-12-19',
+          eligibility: eligibilityEl.value.trim() || 'CS / IT, 7.5+ CGPA',
+          rounds: roundsEl.value.trim() || 'Resume Screen, Online Assessment, Technical Interview'
+        };
+        safeSet('ct_draft', JSON.stringify(draft));
+
+        if (isSignedIn) {
+          var existingRaw = safeGet('ct_saved_apps');
+          var list = [];
+          try { list = existingRaw ? JSON.parse(existingRaw) : []; } catch (err) { list = []; }
+          list.unshift(draft);
+          safeSet('ct_saved_apps', JSON.stringify(list));
+          safeSet('ct_just_saved', draft.company);
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

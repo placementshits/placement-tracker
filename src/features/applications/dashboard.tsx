@@ -1,23 +1,15 @@
 export function Dashboard() {
   return (
-    <>
-      <header className="topbar">
-          <div className="topbar-inner">
-            <div className="brand"><span className="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span> Placement Tracker</div>
-            <span className="storage-label"><span aria-hidden="true"></span> Stored on this browser</span>
-          </div>
-        </header>
-
         <main>
           <section className="page-intro" aria-labelledby="page-title">
             <div>
-              <h1 id="page-title">My placements</h1>
-              <p>Track applications, check eligibility, and stay on top of each round.</p>
+              <h1 id="page-title" tabIndex={-1}>My placements</h1>
+              <p>Track applications, check eligibility, and stay on top of each round.</p><p className="storage-label"><span aria-hidden="true" /> Stored on this browser</p>
             </div>
             <div className="intro-actions">
-              <button type="button" className="secondary" id="edit-profile">My profile</button>
               <button type="button" className="secondary" id="paste-placement-notice">Paste placement notice</button>
-              <button type="button" className="primary" id="add-application"><span aria-hidden="true">+</span> Add application</button>
+              <a className="primary" href="/apply">Add Application</a>
+              <button type="button" className="secondary" id="edit-profile">My profile</button>
             </div>
           </section>
 
@@ -45,7 +37,7 @@ export function Dashboard() {
 
           <section className="application-panel" aria-labelledby="applications-title">
             <div className="panel-header">
-              <h2 id="applications-title">Applications</h2>
+              <h2 id="applications-title">My Applications</h2>
               <div className="filters">
                 <input type="search" id="search" aria-label="Search company or role" placeholder="Search company or role" />
                 <select id="status-filter" aria-label="Filter by status"><option value="">All statuses</option></select>
@@ -66,6 +58,5 @@ export function Dashboard() {
           </section>
           <p className="notice" id="notice" role="status" aria-live="polite"></p>
         </main>
-    </>
   );
 }

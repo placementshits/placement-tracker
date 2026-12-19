@@ -172,3 +172,37 @@ textarea { resize: vertical; }
   .field-grid { grid-template-columns: minmax(0, 1fr); }
   .dialog-footer { flex-wrap: wrap; }
 }
+
+/* CampusTrack design tokens and responsive application list. */
+:root {
+  color: #131e18;
+  background: #f2f5f3;
+  --border: #d9e4dd;
+  --muted: #50685a;
+  --blue: #1b5e3f;
+}
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: #2d6a4f; }
+a.primary, a.secondary { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
+.primary:hover { background: #12482e; }
+.secondary { border-color: #d3e0d6; color: #1b5e3f; }
+.secondary:hover { background: #edf5ee; }
+input, select, textarea { color: #131e18; border-color: #c7d6ca; }
+input::placeholder { color: #536a5b; }
+.eligibility-result { color: #144b31; background: #e9f4eb; }
+.empty-icon, .icon-button { background: #e8f2ea; }
+.application-panel thead, .round { background: #f3f7f4; }
+.application-panel tbody tr:hover { background: #f7faf7; }
+
+@media (max-width: 760px) {
+  .topbar-inner { flex-wrap: wrap; column-gap: 10px; row-gap: 4px; padding-top: 9px; padding-bottom: 9px; min-height: 60px; }
+  .table-wrap > table { display: block; }
+  .table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .table-wrap tbody { display: grid; gap: 10px; padding: 0 14px 14px; }
+  .table-wrap tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+  .table-wrap td, .table-wrap td:first-child { min-width: 0; padding: 6px; border: 0; white-space: normal; }
+  .table-wrap td:first-child, .table-wrap td:nth-child(2) { grid-column: 1 / -1; }
+  .table-wrap td:nth-child(2) { padding-top: 0; color: var(--muted); }
+  .table-wrap td:nth-child(3), .table-wrap td:nth-child(4) { white-space: normal; }
+  .table-wrap td select { max-width: 100%; }
+  .table-wrap td:nth-child(6) { align-self: end; justify-self: end; }
+}

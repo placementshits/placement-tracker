@@ -1,0 +1,463 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — CampusTrack (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#1B5E3F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D4EDE0',
+        'light-on-primary-container': '#0B3B24',
+        'light-secondary': '#446557',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DFECE5',
+        'light-on-secondary-container': '#243F34',
+        'light-tertiary': '#2D6A4F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#D8F0E3',
+        'light-on-tertiary-container': '#0D3B26',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDBCA',
+        'light-on-warning-container': '#331200',
+        'light-info': '#1D4ED8',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#DBEAFE',
+        'light-on-info-container': '#1E3A8A',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-background': '#F2F5F3',
+        'light-on-background': '#131E18',
+        'light-surface': '#F2F5F3',
+        'light-surface-dim': '#DCE4DF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EBF0EC',
+        'light-surface-container': '#E4EBE6',
+        'light-surface-container-high': '#DCE5DF',
+        'light-surface-container-highest': '#D4DFD7',
+        'light-on-surface': '#131E18',
+        'light-surface-variant': '#DCE5DF',
+        'light-on-surface-variant': '#404942',
+        'light-outline': '#6E7A72',
+        'light-outline-variant': '#C4D0C8',
+        'light-inverse-surface': '#28332C',
+        'light-inverse-on-surface': '#E7F4EA',
+        'light-inverse-primary': '#93D5AE',
+        'dark-primary': '#93D5AE',
+        'dark-on-primary': '#003822',
+        'dark-primary-container': '#1B5E3F',
+        'dark-on-primary-container': '#D4EDE0',
+        'dark-secondary': '#ABCEBE',
+        'dark-on-secondary': '#15362A',
+        'dark-secondary-container': '#2F4F42',
+        'dark-on-secondary-container': '#C6EBD9',
+        'dark-tertiary': '#95D4B3',
+        'dark-on-tertiary': '#003824',
+        'dark-tertiary-container': '#1E5D43',
+        'dark-on-tertiary-container': '#D8F0E3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-warning': '#FFB68E',
+        'dark-on-warning': '#532200',
+        'dark-warning-container': '#763300',
+        'dark-on-warning-container': '#FFDBCA',
+        'dark-info': '#93C5FD',
+        'dark-on-info': '#1E3A8A',
+        'dark-info-container': '#1E40AF',
+        'dark-on-info-container': '#DBEAFE',
+        'dark-success': '#86EFAC',
+        'dark-on-success': '#14532D',
+        'dark-success-container': '#166534',
+        'dark-on-success-container': '#DCFCE7',
+        'dark-background': '#0B1610',
+        'dark-on-background': '#D9E6DC',
+        'dark-surface': '#0B1610',
+        'dark-surface-dim': '#0B1610',
+        'dark-surface-bright': '#313C35',
+        'dark-surface-container-lowest': '#06100B',
+        'dark-surface-container-low': '#131E18',
+        'dark-surface-container': '#17221C',
+        'dark-surface-container-high': '#212C26',
+        'dark-surface-container-highest': '#2C3731',
+        'dark-on-surface': '#D9E6DC',
+        'dark-surface-variant': '#404942',
+        'dark-on-surface-variant': '#BFC9C0',
+        'dark-outline': '#8A938B',
+        'dark-outline-variant': '#404942',
+        'dark-inverse-surface': '#D9E6DC',
+        'dark-inverse-on-surface': '#28332C',
+        'dark-inverse-primary': '#296A4A',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+        'page-margin-mobile': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Wix Madefor Display"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- White Header -->
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+      <div class="px-page-margin-mobile py-gutter-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <a href="../mobile-home/MobileHome.html" class="inline-flex items-center gap-gutter-xs text-light-on-surface">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">business_center</span>
+            </span>
+            <span class="font-headline text-title-md text-light-on-surface">CampusTrack</span>
+          </a>
+
+          <a href="../mobile-application-form/MobileApplicationForm.html?signedIn=1" class="inline-flex items-center gap-gutter-xs bg-light-primary text-light-on-primary px-gutter-sm py-gutter-xs rounded font-label text-label-md">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">add</span>
+            <span>Add Application</span>
+          </a>
+        </div>
+
+        <nav aria-label="Dashboard" class="grid grid-cols-2 gap-gutter-xs">
+          <a href="MobileDashboard.html" aria-current="page" class="inline-flex items-center justify-center gap-gutter-xs py-gutter-xs rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">business_center</span>
+            <span>Applications</span>
+          </a>
+          <a href="../mobile-leaderboard/MobileLeaderboard.html" class="inline-flex items-center justify-center gap-gutter-xs py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">emoji_events</span>
+            <span>Leaderboard</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin-mobile pt-gutter-md pb-24 flex flex-col gap-gutter-lg">
+      <div id="saved-banner" class="hidden bg-light-success-container text-light-on-success-container border border-light-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center gap-gutter-xs" role="status">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">check_circle</span>
+        <span id="saved-banner-text" class="font-label text-label-md">Application saved.</span>
+      </div>
+
+      <!-- 1. Due Today -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-title-md text-light-warning" aria-hidden="true">calendar_today</span>
+          <h1 class="font-headline text-title-md text-light-on-surface">Due Today</h1>
+          <span class="font-mono text-label-sm tabular-nums px-gutter-sm py-gutter-xs rounded-full bg-light-warning-container text-light-on-warning-container">1 due</span>
+        </div>
+        <div id="list-due-today" class="flex flex-col gap-gutter-sm"></div>
+      </section>
+
+      <!-- 2. This Week -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">calendar_today</span>
+          <h2 class="font-headline text-title-md text-light-on-surface">This Week</h2>
+          <span class="font-mono text-label-sm tabular-nums px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container">2 upcoming</span>
+        </div>
+        <div id="list-this-week" class="flex flex-col gap-gutter-sm"></div>
+      </section>
+
+      <!-- 3. My Applications -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">business_center</span>
+          <h2 class="font-headline text-title-md text-light-on-surface">My Applications</h2>
+          <span id="total-apps-badge" class="font-mono text-label-sm tabular-nums px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface">4 tracked</span>
+        </div>
+        <div id="list-my-apps" class="flex flex-col gap-gutter-sm"></div>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom Action Bar -->
+    <div class="fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant px-page-margin-mobile py-gutter-sm">
+      <a href="../mobile-application-form/MobileApplicationForm.html?signedIn=1" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm min-h-[48px] rounded hover:opacity-95">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">add</span>
+        <span class="font-label text-label-lg" data-design-text-token="label-lg">Add Application</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Mobile Detail Sheet -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-30 bg-light-on-surface/40 flex items-end justify-center" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="bg-light-surface-container-lowest border-t border-light-outline-variant rounded-t-xl w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[751px] overflow-y-auto" data-stitch-vh="max-h-[751px]===max-h-[85vh]">
+      <header class="flex items-start justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm">
+        <div>
+          <h2 id="modal-title" class="font-headline text-title-md text-light-on-surface">Stripe</h2>
+          <p id="modal-role" class="font-body text-body-md text-light-on-surface-variant">Software Engineer Intern</p>
+        </div>
+        <button id="btn-close-modal" type="button" aria-label="Close details" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant text-light-on-surface cursor-pointer">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <section class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">timeline</span>
+          <h3 class="font-headline text-title-md text-light-on-surface">Interview Rounds</h3>
+        </div>
+        <div id="modal-rounds" class="flex flex-col gap-gutter-xs"></div>
+      </section>
+
+      <section class="flex flex-col gap-gutter-xs bg-light-surface-container-low rounded-md p-gutter-sm border border-light-outline-variant">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-body-lg text-light-success" aria-hidden="true">verified_user</span>
+          <h3 class="font-headline text-title-md text-light-on-surface">Eligibility Check</h3>
+        </div>
+        <p id="modal-eligibility" class="font-body text-body-md text-light-on-surface"></p>
+      </section>
+
+      <section class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">menu_book</span>
+          <h3 class="font-headline text-title-md text-light-on-surface">Interview Prep</h3>
+        </div>
+        <ul id="modal-prep" class="flex flex-col gap-gutter-xs font-body text-body-md text-light-on-surface-variant"></ul>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function safeGet(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('saved') === '1') {
+        var justSaved = safeGet('ct_just_saved');
+        document.getElementById('saved-banner').classList.remove('hidden');
+        if (justSaved) document.getElementById('saved-banner-text').textContent = justSaved + ' saved.';
+      }
+
+      var baseApps = [
+        {
+          section: 'today',
+          company: 'Stripe',
+          role: 'Software Engineer Intern',
+          status: 'Due Today',
+          statusTone: 'warning',
+          nextStep: 'Online Assessment',
+          date: 'Today, 5:00 PM',
+          eligibility: 'CS / IT, 7.5+ CGPA, 2027 Batch — Eligible.',
+          rounds: ['Resume Screen', 'Online Assessment', 'Technical Interview', 'HR Round'],
+          completedRounds: 1,
+          prep: ['Practice API rate-limiter problem', 'Review HTTP status codes']
+        },
+        {
+          section: 'week',
+          company: 'Atlassian',
+          role: 'Associate Software Engineer',
+          status: 'Interview',
+          statusTone: 'primary',
+          nextStep: 'Technical Round 1',
+          date: 'Dec 22, 2:00 PM',
+          eligibility: 'CS / IT / ECE, 7.0+ CGPA — Eligible.',
+          rounds: ['Resume Screen', 'Online Coding', 'Technical Round 1', 'Values Interview'],
+          completedRounds: 2,
+          prep: ['Review Atlassian values & STAR stories']
+        },
+        {
+          section: 'week',
+          company: 'Databricks',
+          role: 'New Grad SWE',
+          status: 'In Review',
+          statusTone: 'neutral',
+          nextStep: 'System Design Screen',
+          date: 'Dec 24, 11:00 AM',
+          eligibility: 'CS / Data Science, 8.0+ CGPA — Eligible.',
+          rounds: ['Resume Screen', 'OA', 'System Design Screen', 'Final Loop'],
+          completedRounds: 2,
+          prep: ['Sketch distributed cache architecture']
+        },
+        {
+          section: 'all',
+          company: 'Figma',
+          role: 'Product Design Intern',
+          status: 'Applied',
+          statusTone: 'neutral',
+          nextStep: 'Portfolio Review',
+          date: 'Jan 4, 2027',
+          eligibility: 'All Branches, Portfolio Required — Eligible.',
+          rounds: ['Application', 'Portfolio Review', 'Design Critique', 'Final Chat'],
+          completedRounds: 1,
+          prep: ['Polish 2 case studies']
+        }
+      ];
+
+      var savedRaw = safeGet('ct_saved_apps');
+      if (savedRaw) {
+        try {
+          JSON.parse(savedRaw).forEach(function (item) {
+            var roundsArr = (item.rounds || 'Resume Screen, Online Assessment').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+            baseApps.unshift({
+              section: item.deadline === '2026-12-19' ? 'today' : 'week',
+              company: item.company,
+              role: item.role,
+              status: 'Saved',
+              statusTone: 'primary',
+              nextStep: roundsArr[0] || 'Application Review',
+              date: item.deadline === '2026-12-19' ? 'Today, 5:00 PM' : item.deadline,
+              eligibility: item.eligibility || 'Check branch & CGPA',
+              rounds: roundsArr,
+              completedRounds: 0,
+              prep: ['Review job description']
+            });
+          });
+        } catch (e) {}
+      }
+
+      function badgeClass(tone) {
+        if (tone === 'warning') return 'bg-light-warning-container text-light-on-warning-container';
+        if (tone === 'primary') return 'bg-light-primary-container text-light-on-primary-container';
+        return 'bg-light-surface-container-high text-light-on-surface-variant';
+      }
+
+      function renderCard(app) {
+        var dots = app.rounds.map(function (_, idx) {
+          var dotCls = idx < app.completedRounds ? 'bg-light-primary' : (idx === app.completedRounds ? 'border-2 border-light-primary bg-light-surface-container-lowest' : 'bg-light-outline-variant');
+          var line = idx < app.rounds.length - 1 ? '<span class="w-3 h-0.5 ' + (idx < app.completedRounds ? 'bg-light-primary' : 'bg-light-outline-variant') + '"></span>' : '';
+          return '<span class="w-2 h-2 rounded-full ' + dotCls + '"></span>' + line;
+        }).join('');
+
+        var el = document.createElement('article');
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+        el.className = 'bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm hover:border-light-primary cursor-pointer';
+        el.innerHTML =
+          '<div class="flex items-start justify-between gap-gutter-sm">' +
+            '<div>' +
+              '<h3 class="font-headline text-title-md text-light-on-surface">' + app.company + '</h3>' +
+              '<p class="font-body text-body-md text-light-on-surface-variant">' + app.role + '</p>' +
+            '</div>' +
+            '<span class="px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm ' + badgeClass(app.statusTone) + '">' + app.status + '</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-gutter-xs font-mono text-mono-md tabular-nums text-light-on-surface">' +
+            '<span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">calendar_today</span>' +
+            '<span>' + app.nextStep + ' · ' + app.date + '</span>' +
+          '</div>' +
+          '<div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">' +
+            '<div class="flex items-center gap-gutter-xs">' +
+              '<span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">timeline</span>' +
+              '<span class="font-label text-label-sm text-light-on-surface-variant">Rounds:</span>' +
+              '<div class="flex items-center">' + dots + '</div>' +
+            '</div>' +
+            '<span class="font-label text-label-sm text-light-primary">Open</span>' +
+          '</div>';
+        el.addEventListener('click', function () { openModal(app); });
+        return el;
+      }
+
+      var dueTodayEl = document.getElementById('list-due-today');
+      var thisWeekEl = document.getElementById('list-this-week');
+      var myAppsEl = document.getElementById('list-my-apps');
+
+      baseApps.forEach(function (app) {
+        if (app.section === 'today') dueTodayEl.appendChild(renderCard(app));
+        else if (app.section === 'week') thisWeekEl.appendChild(renderCard(app));
+        myAppsEl.appendChild(renderCard(app));
+      });
+      document.getElementById('total-apps-badge').textContent = baseApps.length + ' tracked';
+
+      var modal = document.getElementById('detail-modal');
+      function openModal(app) {
+        document.getElementById('modal-title').textContent = app.company;
+        document.getElementById('modal-role').textContent = app.role + ' · ' + app.nextStep;
+        document.getElementById('modal-eligibility').textContent = app.eligibility;
+
+        var roundsBox = document.getElementById('modal-rounds');
+        roundsBox.innerHTML = '';
+        app.rounds.forEach(function (r, idx) {
+          var row = document.createElement('label');
+          row.className = 'flex items-center gap-gutter-sm p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant';
+          row.innerHTML = '<input type="checkbox" ' + (idx < app.completedRounds ? 'checked' : '') + ' class="rounded text-light-primary">' +
+            '<span class="font-label text-label-md text-light-on-surface">' + (idx + 1) + '. ' + r + '</span>';
+          roundsBox.appendChild(row);
+        });
+
+        var prepBox = document.getElementById('modal-prep');
+        prepBox.innerHTML = '';
+        app.prep.forEach(function (p) {
+          var li = document.createElement('li');
+          li.className = 'flex items-center gap-gutter-xs';
+          li.innerHTML = '<span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">checklist</span><span>' + p + '</span>';
+          prepBox.appendChild(li);
+        });
+        modal.classList.remove('hidden');
+      }
+
+      document.getElementById('btn-close-modal').addEventListener('click', function () { modal.classList.add('hidden'); });
+    })();
+  </script>
+
+
+</body></html>
