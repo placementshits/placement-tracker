@@ -1,0 +1,71 @@
+export function Dashboard() {
+  return (
+    <>
+      <header className="topbar">
+          <div className="topbar-inner">
+            <div className="brand"><span className="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span> Placement Tracker</div>
+            <span className="storage-label"><span aria-hidden="true"></span> Stored on this browser</span>
+          </div>
+        </header>
+
+        <main>
+          <section className="page-intro" aria-labelledby="page-title">
+            <div>
+              <h1 id="page-title">My placements</h1>
+              <p>Track applications, check eligibility, and stay on top of each round.</p>
+            </div>
+            <div className="intro-actions">
+              <button type="button" className="secondary" id="edit-profile">My profile</button>
+              <button type="button" className="secondary" id="paste-placement-notice">Paste placement notice</button>
+              <button type="button" className="primary" id="add-application"><span aria-hidden="true">+</span> Add application</button>
+            </div>
+          </section>
+
+          <section className="due-today" id="due-today" aria-labelledby="due-today-title" hidden>
+            <details open>
+              <summary><h2 id="due-today-title">Due Today</h2><span id="due-today-count"></span></summary>
+              <ul id="due-today-items"></ul>
+            </details>
+          </section>
+
+          <dl className="metrics">
+            <div><dt>Applications</dt><dd id="total-count">0</dd></div>
+            <div><dt>In progress</dt><dd id="active-count">0</dd></div>
+            <div><dt>Offers</dt><dd id="offer-count">0</dd></div>
+            <div><dt>Deadlines in 7 days</dt><dd id="deadline-count">0</dd></div>
+          </dl>
+
+          <section className="application-panel week-panel" aria-labelledby="week-title">
+            <div className="panel-header">
+              <div><h2 id="week-title">This Week</h2><p className="section-description">Overdue items and what’s coming up in the next seven days.</p></div>
+            </div>
+            <ul className="week-list" id="week-list" hidden></ul>
+            <p className="week-empty" id="week-empty">No upcoming items. Add a deadline, round date, or next-action date to an application.</p>
+          </section>
+
+          <section className="application-panel" aria-labelledby="applications-title">
+            <div className="panel-header">
+              <h2 id="applications-title">Applications</h2>
+              <div className="filters">
+                <input type="search" id="search" aria-label="Search company or role" placeholder="Search company or role" />
+                <select id="status-filter" aria-label="Filter by status"><option value="">All statuses</option></select>
+              </div>
+            </div>
+            <div className="table-wrap" id="table-wrap" hidden>
+              <table>
+                <thead><tr><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Eligibility</th><th scope="col">Next step</th><th scope="col">Prep PDF</th></tr></thead>
+                <tbody id="application-rows"></tbody>
+              </table>
+            </div>
+            <div className="empty" id="empty" hidden>
+              <span className="empty-icon" aria-hidden="true">▤</span>
+              <h3 id="empty-title"></h3>
+              <p id="empty-message"></p>
+              <button type="button" className="secondary" id="load-examples">Load sample applications</button>
+            </div>
+          </section>
+          <p className="notice" id="notice" role="status" aria-live="polite"></p>
+        </main>
+    </>
+  );
+}

@@ -1,0 +1,490 @@
+import { element, formValues, get, addOptions } from "../../lib/browser-dom";
+import { dateKey, formatDate } from "../../lib/dates";
+import { browserStorage } from "../../lib/storage";
+import { sampleApplications } from "./sample-applications";
+import { statuses, activeStatuses, eligibilityOptions, roundOutcomes, fieldNames, profileFields } from "./models";
+import { parsePlacementNotice } from "../notices/parse-placement-notice";
+import { eligibilityCheck } from "../student-profile/eligibility";
+import { renderAlerts } from "../alerts/render-alerts";
+import { canDownloadReminder, downloadReminder } from "../alerts/calendar";
+import { createResearchController } from "../interview-prep/research-controller";
+import { prepPdfForApplication } from "../interview-prep/prep-document";
+import { downloadPrepPdf } from "../interview-prep/pdf-export";
+
+export function initializeTracker() {
+  const statusColors = { Applied: "info", Assessment: "info", Interview: "warn", Offer: "good", Rejected: "bad" };
+  const eligibilityColors = { Eligible: "good", "Check requirements": "warn", "Not eligible": "bad" };
+  const form = get("application-form");
+  const dialog = get("application-dialog");
+  const profileForm = get("profile-form");
+  const profileDialog = get("profile-dialog");
+  const roundList = get("round-list");
+  const prepItems = get("prep-items");
+  const notice = get("notice");
+  const events = new AbortController();
+  const listen = (target, type, callback) => target.addEventListener(type, callback, { signal: events.signal });
+  const {
+    cancelResearch, prepDraft, prepPdfForEditor, researchForApplication,
+    resetInterviewResearch, runInterviewResearch, showResearchExample, syncResearchInput, useResearchForPrep,
+  } = createResearchController({ form, prepItems, addPrepItem });
+
+
+  let applications = [];
+  let profile = {};
+  let storageReadable = true;
+  let editingId = null;
+  let opener = null;
+  let renderedDay = "";
+  let noticeValues = {};
+  let noticeRounds = [];
+
+
+  function renderReminderOption() {
+    const values = formValues(form, ["company", "role", "status", "deadline"]);
+    get("deadline-reminder").hidden = !canDownloadReminder(values);
+  }
+
+
+  function commit(nextApplications, message) {
+    if (!storageReadable) {
+      return "Saved applications could not be read. Reload the page before making changes.";
+    }
+    try {
+      browserStorage.saveApplications(nextApplications);
+    } catch {
+      return "This browser could not save your changes. Check that local storage is available and try again.";
+    }
+    applications = nextApplications;
+    render();
+    notice.textContent = message;
+    return "";
+  }
+
+  function completeAction(id) {
+    const updated = applications.map((entry) => entry.id === id ? { ...entry, actionDone: true } : entry);
+    const error = commit(updated, "Next action completed.");
+    if (error) notice.textContent = error;
+    return !error;
+  }
+
+  function render() {
+    const today = dateKey();
+    renderedDay = today;
+    renderAlerts({ applications, today, openEditor, completeAction });
+    const deadlineLimit = dateKey(7);
+    get("total-count").textContent = applications.length;
+    get("active-count").textContent = applications.filter(({ status }) => activeStatuses.includes(status)).length;
+    get("offer-count").textContent = applications.filter(({ status }) => status === "Offer").length;
+    get("deadline-count").textContent = applications.filter(({ status, deadline }) =>
+      status === "Saved" && deadline >= today && deadline <= deadlineLimit
+    ).length;
+
+    const query = get("search").value.trim().toLowerCase();
+    const statusFilter = get("status-filter").value;
+    const results = applications.filter(({ company, role, status }) =>
+      (!statusFilter || statusFilter === status) &&
+      (company.toLowerCase().includes(query) || role.toLowerCase().includes(query))
+    );
+    // Saved openings with deadlines come first. Other rows keep newest-first order.
+    const sortKey = ({ status, deadline }) => status === "Saved" && deadline ? deadline : "9999-12-31";
+    results.sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+
+    get("application-rows").replaceChildren(...results.map((entry) => applicationRow(entry, today)));
+    get("table-wrap").hidden = results.length === 0;
+    get("empty").hidden = results.length > 0;
+    get("empty-title").textContent = applications.length ? "No matching applications" : "No applications yet";
+    get("empty-message").textContent = applications.length
+      ? "Try a different search or status filter."
+      : "Add a company and role to start tracking your placement search.";
+    get("load-examples").hidden = applications.length > 0 || !storageReadable;
+  }
+
+  function applicationRow(entry, today) {
+    const row = element("tr");
+    const company = row.insertCell();
+    const open = element("button", "company-link", entry.company);
+    open.type = "button";
+    open.dataset.entryId = entry.id;
+    open.setAttribute("aria-label", "View or edit " + entry.company + " — " + entry.role);
+    open.addEventListener("click", () => openEditor(entry));
+    company.append(open);
+    if (entry.source) company.append(element("span", "subline", entry.source));
+    row.insertCell().textContent = entry.role;
+
+    const status = element("select", "badge status-select " + (statusColors[entry.status] || ""));
+    status.setAttribute("aria-label", "Status for " + entry.company + " — " + entry.role);
+    addOptions(status, statuses);
+    status.value = entry.status;
+    status.addEventListener("change", () => {
+      const updated = applications.map((item) => item.id === entry.id ? { ...item, status: status.value } : item);
+      const error = commit(updated, "Status updated.");
+      if (error) {
+        notice.textContent = error;
+        status.value = entry.status;
+        return;
+      }
+      const newRow = [...get("application-rows").rows].find((item) => item.querySelector(".company-link").dataset.entryId === entry.id);
+      (newRow?.querySelector("select") || get("status-filter")).focus();
+    });
+    row.insertCell().append(status);
+    const eligibility = row.insertCell();
+    eligibility.append(element("span", "badge " + eligibilityColors[entry.eligibility], entry.eligibility));
+    const check = eligibilityCheck(entry, profile);
+    if (check.label) eligibility.append(element("span", "badge profile-badge " + check.tone, "Profile: " + check.label));
+
+    const nextCell = row.insertCell();
+    const nextRound = activeStatuses.includes(entry.status)
+      ? entry.rounds.find(({ outcome }) => ["Planned", "Scheduled", "Awaiting result"].includes(outcome))
+      : null;
+    let nextStep;
+    if (!entry.actionDone && entry.nextAction) {
+      nextStep = { name: entry.nextAction, date: entry.actionDate, dateLabel: "Action due" };
+    } else if (nextRound) {
+      nextStep = { name: nextRound.name, date: nextRound.date, dateLabel: "Round" };
+    } else if (entry.status === "Saved" && entry.deadline) {
+      nextStep = { name: "Apply", date: entry.deadline, dateLabel: "Due" };
+    }
+    nextCell.textContent = nextStep?.name || "—";
+    if (nextStep?.date) {
+      const overdue = nextStep.dateLabel !== "Round" && nextStep.date < today;
+      const label = overdue ? "Overdue" : nextStep.dateLabel;
+      nextCell.append(element("span", overdue ? "subline overdue" : "subline", label + " · " + formatDate(nextStep.date)));
+    }
+    const checklist = entry.prep?.checklist;
+    if (checklist?.length) {
+      const done = checklist.filter(({ done }) => done).length;
+      nextCell.append(element("span", "subline", "Prep · " + done + "/" + checklist.length + " done"));
+    }
+    const exportButton = element("button", "secondary prep-download", "Download PDF");
+    exportButton.type = "button";
+    exportButton.setAttribute("aria-label", "Download prep PDF for " + entry.company + " — " + entry.role);
+    exportButton.addEventListener("click", () => {
+      void downloadPrepPdf(exportButton, prepPdfForApplication(entry), (message) => { notice.textContent = message; });
+    });
+    row.insertCell().append(exportButton);
+    return row;
+  }
+
+  function updateRoundLabels() {
+    [...roundList.children].forEach((round, index) => {
+      const title = "Round " + (index + 1);
+      round.querySelector("h3").textContent = title;
+      round.querySelector("button").setAttribute("aria-label", "Remove " + title.toLowerCase());
+    });
+  }
+
+  function addRound(values = {}) {
+    const round = element("div", "round");
+    const header = element("div", "round-header");
+    const remove = element("button", "danger", "Remove");
+    remove.type = "button";
+    remove.addEventListener("click", () => {
+      round.remove();
+      updateRoundLabels();
+      syncPrepDate();
+      get("add-round").focus();
+    });
+    header.append(element("h3"), remove);
+
+    const fields = element("div", "field-grid");
+    const name = element("input");
+    name.dataset.field = "name";
+    name.required = true;
+    name.maxLength = 100;
+    name.placeholder = "e.g. Technical interview";
+    const date = element("input");
+    date.type = "date";
+    date.dataset.field = "date";
+    const outcome = element("select");
+    outcome.dataset.field = "outcome";
+    addOptions(outcome, roundOutcomes);
+    const notes = element("textarea");
+    notes.dataset.field = "notes";
+    notes.maxLength = 1000;
+    notes.rows = 2;
+
+    for (const [labelText, control] of [["Round name", name], ["Outcome", outcome], ["Round date", date], ["Notes", notes]]) {
+      const label = element("label", "", labelText);
+      control.value = values[control.dataset.field] ?? control.value;
+      label.append(control);
+      fields.append(label);
+    }
+    round.append(header, fields);
+    roundList.append(round);
+    updateRoundLabels();
+    return name;
+  }
+
+  function nextInterviewRound() {
+    return [...roundList.children].find((round) => {
+      const outcome = round.querySelector('[data-field="outcome"]').value;
+      const name = round.querySelector('[data-field="name"]').value;
+      return ["Planned", "Scheduled"].includes(outcome) && /\binterview\b/i.test(name);
+    });
+  }
+
+  function syncPrepDate() {
+    const interview = nextInterviewRound();
+    get("prep-date").value = interview?.querySelector('[data-field="date"]').value ?? "";
+  }
+
+  function addPrepItem({ text, done = false }) {
+    const item = element("li");
+    item.dataset.prepText = text;
+    const label = element("label", "check-field");
+    const checkbox = element("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = done;
+    label.append(checkbox, element("span", "", text));
+    const remove = element("button", "danger", "Remove");
+    remove.type = "button";
+    remove.setAttribute("aria-label", "Remove " + text);
+    remove.addEventListener("click", () => {
+      item.remove();
+      get("prep-new-item").focus();
+    });
+    item.append(label, remove);
+    prepItems.append(item);
+  }
+
+  function addPendingPrepItem() {
+    const input = get("prep-new-item");
+    const text = input.value.trim();
+    if (text) addPrepItem({ text });
+    input.value = "";
+  }
+
+  function setFormError(message) {
+    get("form-error").textContent = message;
+    get("form-error").hidden = !message;
+    if (message) get("form-error").scrollIntoView({ block: "nearest" });
+  }
+
+  function renderEligibilityResult() {
+    const check = eligibilityCheck(formValues(form, fieldNames), profile);
+    const label = check.label ? check.label + ". " : "";
+    get("eligibility-result").textContent = label + check.reasons.join(" ");
+  }
+
+  function fillFromPlacementNotice(text) {
+    const { rounds, ...values } = parsePlacementNotice(text);
+    for (const [name, value] of Object.entries(values)) {
+      const field = form.elements.namedItem(name);
+      if (field.value === (noticeValues[name] ?? "")) field.value = value;
+    }
+    noticeValues = values;
+
+    const unmodified = noticeRounds.filter(({ node, saved }) =>
+      node.isConnected && [...node.querySelectorAll("[data-field]")].every((field) =>
+        field.value === (saved[field.dataset.field] ?? "")
+      )
+    );
+    for (const { node } of unmodified) node.remove();
+    const edited = noticeRounds.filter(({ node }) => node.isConnected);
+    noticeRounds = edited.concat(rounds.filter(({ name }) => !edited.some(({ saved }) => saved.name === name))
+      .map((saved) => ({ saved, node: addRound(saved).closest(".round") })));
+    updateRoundLabels();
+    syncPrepDate();
+    renderReminderOption();
+
+    const missing = [
+      !values.company && "company",
+      !values.role && "role",
+      !values.deadline && "deadline",
+    ].filter(Boolean);
+    get("notice-feedback").textContent = !text.trim()
+      ? "Labeled lines work best. Include a year in each date."
+      : missing.length
+        ? "Check or enter the " + missing.join(", ") + " below."
+        : "Review the filled details and placement rounds, then save the application.";
+  }
+
+  function openEditor(entry, pasteNotice = false) {
+    opener = document.activeElement;
+    editingId = entry?.id ?? null;
+    form.reset();
+    roundList.replaceChildren();
+    prepItems.replaceChildren();
+    noticeValues = {};
+    noticeRounds = [];
+    get("notice-entry").hidden = !pasteNotice;
+    get("notice-details").hidden = !pasteNotice && !entry?.noticeEligibility && !entry?.noticeProcess;
+    get("dialog-title").textContent = entry ? "Edit application" : "Add application";
+    get("delete-application").hidden = !entry;
+    setFormError("");
+    if (entry) {
+      for (const name of fieldNames) form.elements.namedItem(name).value = entry[name] ?? "";
+      form.elements.namedItem("actionDone").checked = !!entry.actionDone;
+      for (const round of entry.rounds) addRound(round);
+      get("prep-topics").value = entry.prep?.topics ?? "";
+      for (const item of entry.prep?.checklist ?? []) addPrepItem(item);
+    }
+    syncPrepDate();
+    renderEligibilityResult();
+    renderReminderOption();
+    resetInterviewResearch(entry?.research ?? null);
+    dialog.showModal();
+    if (pasteNotice) {
+      fillFromPlacementNotice("");
+      get("placement-notice-text").focus();
+    }
+  }
+
+  get("status-filter").options.length = 1;
+  form.elements.namedItem("status").options.length = 0;
+  form.elements.namedItem("eligibility").options.length = 0;
+  addOptions(get("status-filter"), statuses);
+  addOptions(form.elements.namedItem("status"), statuses);
+  addOptions(form.elements.namedItem("eligibility"), eligibilityOptions);
+  try {
+    applications = browserStorage.loadApplications();
+  } catch {
+    storageReadable = false;
+    document.querySelector(".storage-label").textContent = "Browser storage unavailable";
+    notice.textContent = "Saved applications could not be read. Reload the page before making changes.";
+  }
+
+  try {
+    profile = browserStorage.loadProfile();
+  } catch {
+    notice.textContent = "The saved profile could not be read.";
+  }
+
+  listen(get("search"), "input", render);
+  listen(get("status-filter"), "change", render);
+  listen(get("add-application"), "click", () => openEditor());
+  listen(get("paste-placement-notice"), "click", () => openEditor(null, true));
+  listen(get("placement-notice-text"), "input", (event) => {
+    fillFromPlacementNotice(event.target.value);
+    if (event.inputType === "insertFromPaste" && get("research-on-paste").checked) {
+      void runInterviewResearch();
+    }
+  });
+  listen(get("run-research"), "click", runInterviewResearch);
+  listen(get("research-example"), "click", showResearchExample);
+  listen(get("use-research"), "click", useResearchForPrep);
+  listen(get("download-prep-pdf"), "click", (event) => {
+    void downloadPrepPdf(event.currentTarget, prepPdfForEditor(), setFormError);
+  });
+  listen(get("add-round"), "click", () => addRound().focus());
+  listen(roundList, "input", (event) => {
+    if (["name", "date", "outcome"].includes(event.target.dataset.field)) syncPrepDate();
+  });
+  listen(get("prep-date"), "change", (event) => {
+    const date = event.target.value;
+    const interview = nextInterviewRound();
+    if (interview) interview.querySelector('[data-field="date"]').value = date;
+    else if (date) addRound({ name: "Interview", date, outcome: "Scheduled" });
+  });
+  listen(get("add-prep-item"), "click", () => {
+    addPendingPrepItem();
+    get("prep-new-item").focus();
+  });
+  listen(get("prep-new-item"), "keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      addPendingPrepItem();
+    }
+  });
+  listen(get("close-dialog"), "click", () => dialog.close());
+  listen(get("cancel-dialog"), "click", () => dialog.close());
+  listen(form, "input", (event) => {
+    syncResearchInput(event.target);
+    if (event.target.name === "nextAction") form.elements.namedItem("actionDone").checked = false;
+    if (["company", "role", "status", "deadline"].includes(event.target.name)) renderReminderOption();
+    if (["cgpa", "branches", "backlogs", "acceptedBranches", "acceptedYears", "maxBacklogs"].includes(event.target.name)) {
+      renderEligibilityResult();
+    }
+  });
+  listen(get("download-reminder"), "click", () => {
+    const details = formValues(form, ["company", "role", "status", "deadline"]);
+    downloadReminder({ ...details, id: editingId ?? undefined });
+  });
+  listen(get("edit-profile"), "click", () => {
+    for (const name of profileFields) profileForm.elements.namedItem(name).value = profile[name] ?? "";
+    get("profile-error").hidden = true;
+    profileDialog.showModal();
+  });
+  listen(get("cancel-profile"), "click", () => profileDialog.close());
+  listen(get("close-profile"), "click", () => profileDialog.close());
+  listen(profileForm, "submit", (event) => {
+    event.preventDefault();
+    const nextProfile = formValues(profileForm, profileFields);
+    try {
+      browserStorage.saveProfile(nextProfile);
+    } catch {
+      get("profile-error").textContent = "This browser could not save your profile.";
+      get("profile-error").hidden = false;
+      return;
+    }
+    profile = nextProfile;
+    render();
+    profileDialog.close();
+    notice.textContent = "Profile saved. Eligibility checks are up to date.";
+  });
+  listen(dialog, "close", () => {
+    cancelResearch();
+    const updatedOpener = opener?.dataset.entryId && [...document.querySelectorAll(".company-link")]
+      .find((button) => button.dataset.entryId === opener.dataset.entryId);
+    (opener?.isConnected ? opener : updatedOpener || get("add-application")).focus();
+  });
+  listen(get("load-examples"), "click", () => {
+    const error = commit(sampleApplications(), "Sample applications added. Edit or delete them anytime.");
+    if (error) notice.textContent = error;
+    else get("application-rows").querySelector("button")?.focus();
+  });
+
+  listen(form, "submit", (event) => {
+    event.preventDefault();
+    const details = formValues(form, fieldNames);
+    const rounds = [...roundList.children].map((round) => Object.fromEntries(
+      [...round.querySelectorAll("[data-field]")].map((control) => [control.dataset.field, control.value.trim()])
+    ));
+    if (!details.company || !details.role || rounds.some(({ name }) => !name)) {
+      setFormError("Enter a company, a role, and a name for every round.");
+      return;
+    }
+    if (details.actionDate && !details.nextAction) {
+      setFormError("Enter a next action for the date you selected.");
+      return;
+    }
+    addPendingPrepItem();
+    const prep = prepDraft();
+    const entry = {
+      id: editingId ?? crypto.randomUUID(), ...details,
+      actionDone: !!details.nextAction && form.elements.namedItem("actionDone").checked,
+      rounds,
+      prep,
+      research: researchForApplication(),
+    };
+    const updated = editingId
+      ? applications.map((item) => item.id === editingId ? entry : item)
+      : [entry, ...applications];
+    const error = commit(updated, editingId ? "Application updated." : "Application added.");
+    if (error) setFormError(error);
+    else dialog.close();
+  });
+
+  listen(get("delete-application"), "click", () => {
+    if (!window.confirm("Delete this application and its placement rounds?")) return;
+    const error = commit(applications.filter(({ id }) => id !== editingId), "Application deleted.");
+    if (error) setFormError(error);
+    else dialog.close();
+  });
+
+  render();
+  function refreshDate() {
+    if (renderedDay !== dateKey()) {
+      render();
+      if (dialog.open) renderReminderOption();
+    }
+  }
+  listen(document, "visibilitychange", refreshDate);
+  const clock = setInterval(refreshDate, 60_000);
+
+  return () => {
+    events.abort();
+    cancelResearch();
+    clearInterval(clock);
+  };
+}
