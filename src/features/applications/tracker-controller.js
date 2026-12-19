@@ -1,6 +1,7 @@
 import { element, formValues, get, addOptions } from "../../lib/browser-dom";
 import { dateKey, formatDate } from "../../lib/dates";
 import { browserStorage } from "../../lib/storage";
+import { loadWorkspace as fetchWorkspace, saveWorkspace, WorkspaceError } from "../../lib/workspace-storage";
 import { sampleApplications } from "./sample-applications";
 import { statuses, activeStatuses, eligibilityOptions, roundOutcomes, fieldNames, profileFields } from "./models";
 import { parsePlacementNotice } from "../notices/parse-placement-notice";
@@ -11,7 +12,7 @@ import { createResearchController } from "../interview-prep/research-controller"
 import { prepPdfForApplication } from "../interview-prep/prep-document";
 import { downloadPrepPdf } from "../interview-prep/pdf-export";
 
-export function initializeTracker() {
+export function initializeTracker(accountId) {
   const statusColors = { Applied: "info", Assessment: "info", Interview: "warn", Offer: "good", Rejected: "bad" };
   const eligibilityColors = { Eligible: "good", "Check requirements": "warn", "Not eligible": "bad" };
   const form = get("application-form");
@@ -31,7 +32,9 @@ export function initializeTracker() {
 
   let applications = [];
   let profile = {};
-  let storageReadable = true;
+  let storageReadable = false;
+  let saving = false;
+  let revision = 0;
   let editingId = null;
   let opener = null;
   let renderedDay = "";
@@ -45,27 +48,30 @@ export function initializeTracker() {
   }
 
 
-  function commit(nextApplications, message) {
+  async function commit(nextApplications, message, nextProfile = profile) {
     if (!storageReadable) {
-      return "Saved applications could not be read. Reload the page before making changes.";
+      return "Your tracker is unavailable. Reload before making changes.";
     }
+    if (saving) return "Wait for the current save to finish.";
+    saving = true;
     try {
-      if (JSON.stringify(browserStorage.loadApplications()) !== JSON.stringify(applications)) {
-        return "Applications changed in another tab. Reload this page before saving.";
-      }
-      browserStorage.saveApplications(nextApplications);
-    } catch {
-      return "This browser could not save your changes. Check that local storage is available and try again.";
-    }
-    applications = nextApplications;
-    render();
-    notice.textContent = message;
-    return "";
+      const saved = await saveWorkspace(accountId, { revision, applications: nextApplications, profile: nextProfile });
+      if (events.signal.aborted) return "";
+      revision = saved.revision;
+      applications = nextApplications;
+      profile = nextProfile;
+      render();
+      refreshImportButton();
+      notice.textContent = message;
+      return "";
+    } catch (error) {
+      return error instanceof WorkspaceError ? error.message : "Your changes could not be saved.";
+    } finally { saving = false; }
   }
 
-  function completeAction(id) {
+  async function completeAction(id) {
     const updated = applications.map((entry) => entry.id === id ? { ...entry, actionDone: true } : entry);
-    const error = commit(updated, "Next action completed.");
+    const error = await commit(updated, "Next action completed.");
     if (error) notice.textContent = error;
     return !error;
   }
@@ -118,12 +124,15 @@ export function initializeTracker() {
     status.setAttribute("aria-label", "Status for " + entry.company + " — " + entry.role);
     addOptions(status, statuses);
     status.value = entry.status;
-    status.addEventListener("change", () => {
+    status.addEventListener("change", async () => {
       const updated = applications.map((item) => item.id === entry.id ? { ...item, status: status.value } : item);
-      const error = commit(updated, "Status updated.");
+      status.disabled = true;
+      const error = await commit(updated, "Status updated.");
+      if (events.signal.aborted) return;
       if (error) {
         notice.textContent = error;
         status.value = entry.status;
+        status.disabled = false;
         return;
       }
       const newRow = [...get("application-rows").rows].find((item) => item.querySelector(".company-link").dataset.entryId === entry.id);
@@ -339,19 +348,30 @@ export function initializeTracker() {
   addOptions(get("status-filter"), statuses);
   addOptions(form.elements.namedItem("status"), statuses);
   addOptions(form.elements.namedItem("eligibility"), eligibilityOptions);
-  try {
-    applications = browserStorage.loadApplications();
-  } catch {
-    storageReadable = false;
-    document.querySelector(".storage-label").textContent = "Browser storage unavailable";
-    notice.textContent = "Saved applications could not be read. Reload the page before making changes.";
+  function importCandidates() {
+    const ids = new Set(applications.map(({ id }) => id));
+    let localApplications = [];
+    let localProfile = {};
+    try { localApplications = browserStorage.loadApplications().filter(({ id }) => !ids.has(id)); } catch { /* no readable applications */ }
+    if (!Object.values(profile).some(Boolean)) {
+      try { localProfile = browserStorage.loadProfile(); } catch { /* no readable profile */ }
+    }
+    return { localApplications, localProfile, hasProfile: Object.values(localProfile).some(Boolean) };
   }
 
-  try {
-    profile = browserStorage.loadProfile();
-  } catch {
-    notice.textContent = "The saved profile could not be read.";
+  function refreshImportButton() {
+    const { localApplications, hasProfile } = importCandidates();
+    get("import-local-workspace").hidden = !localApplications.length && !hasProfile;
   }
+
+  get("edit-profile").disabled = true;
+  listen(get("import-local-workspace"), "click", async () => {
+    const { localApplications, localProfile, hasProfile } = importCandidates();
+    if (!localApplications.length && !hasProfile) return;
+    if (!window.confirm("Copy the saved data from this browser into the account you’re currently signed into?")) return;
+    const error = await commit([...applications, ...localApplications], "Browser data copied to your tracker.", hasProfile ? localProfile : profile);
+    if (error && !events.signal.aborted) notice.textContent = error;
+  });
 
   listen(get("search"), "input", render);
   listen(get("status-filter"), "change", render);
@@ -409,20 +429,17 @@ export function initializeTracker() {
   });
   listen(get("cancel-profile"), "click", () => profileDialog.close());
   listen(get("close-profile"), "click", () => profileDialog.close());
-  listen(profileForm, "submit", (event) => {
+  listen(profileForm, "submit", async (event) => {
     event.preventDefault();
     const nextProfile = formValues(profileForm, profileFields);
-    try {
-      browserStorage.saveProfile(nextProfile);
-    } catch {
-      get("profile-error").textContent = "This browser could not save your profile.";
+    const error = await commit(applications, "Profile saved. Eligibility checks are up to date.", nextProfile);
+    if (events.signal.aborted) return;
+    if (error) {
+      get("profile-error").textContent = error;
       get("profile-error").hidden = false;
       return;
     }
-    profile = nextProfile;
-    render();
     profileDialog.close();
-    notice.textContent = "Profile saved. Eligibility checks are up to date.";
   });
   listen(dialog, "close", () => {
     cancelResearch();
@@ -430,13 +447,14 @@ export function initializeTracker() {
       .find((button) => button.dataset.entryId === opener.dataset.entryId);
     (opener?.isConnected ? opener : updatedOpener || get("add-application")).focus();
   });
-  listen(get("load-examples"), "click", () => {
-    const error = commit(sampleApplications(), "Sample applications added. Edit or delete them anytime.");
+  listen(get("load-examples"), "click", async () => {
+    const error = await commit(sampleApplications(), "Sample applications added. Edit or delete them anytime.");
+    if (events.signal.aborted) return;
     if (error) notice.textContent = error;
     else get("application-rows").querySelector("button")?.focus();
   });
 
-  listen(form, "submit", (event) => {
+  listen(form, "submit", async (event) => {
     event.preventDefault();
     const details = formValues(form, fieldNames);
     const rounds = [...roundList.children].map((round) => Object.fromEntries(
@@ -462,21 +480,39 @@ export function initializeTracker() {
     const updated = editingId
       ? applications.map((item) => item.id === editingId ? entry : item)
       : [entry, ...applications];
-    const error = commit(updated, editingId ? "Application updated." : "Application added.");
+    const error = await commit(updated, editingId ? "Application updated." : "Application added.");
+    if (events.signal.aborted) return;
     if (error) setFormError(error);
     else dialog.close();
   });
 
-  listen(get("delete-application"), "click", () => {
+  listen(get("delete-application"), "click", async () => {
     if (!window.confirm("Delete this application and its placement rounds?")) return;
-    const error = commit(applications.filter(({ id }) => id !== editingId), "Application deleted.");
+    const error = await commit(applications.filter(({ id }) => id !== editingId), "Application deleted.");
+    if (events.signal.aborted) return;
     if (error) setFormError(error);
     else dialog.close();
   });
 
-  render();
+  async function loadWorkspace() {
+    try {
+      const workspace = await fetchWorkspace(accountId, events.signal);
+      if (events.signal.aborted) return;
+      ({ revision, applications, profile } = workspace);
+      storageReadable = true;
+      get("workspace-status").textContent = "Your private tracker is ready";
+      get("edit-profile").disabled = false;
+      render();
+      refreshImportButton();
+    } catch (error) {
+      if (events.signal.aborted) return;
+      get("workspace-status").textContent = error instanceof WorkspaceError ? error.message : "Your tracker could not be loaded.";
+    }
+  }
+
+  void loadWorkspace();
   function refreshDate() {
-    if (renderedDay !== dateKey()) {
+    if (storageReadable && renderedDay !== dateKey()) {
       render();
       if (dialog.open) renderReminderOption();
     }

@@ -4,6 +4,8 @@
 .logo { background: #1b5e3f; color: white; }
 .nav a { color: #446557; text-decoration: none; padding: 9px 12px; border-radius: 8px; font-weight: 650; font-size: .89rem; }
 .nav a[aria-current="page"], .nav a:hover { color: #0b3b24; background: #e3f0e7; }
+.headerActions { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+.accountName { color: #1b5e3f; background: #e3f0e7; border-radius: 20px; font-size: .86rem; font-weight: 650; padding: 6px 12px; max-width: 20ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { flex-wrap: wrap; margin-top: 20px; }
 .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(28px, 6vw, 84px); align-items: center; padding: 28px 0 46px; }
 .hero h1 { max-width: 650px; font-size: clamp(2.15rem, 5.5vw, 4.5rem); }
@@ -26,11 +28,12 @@
 .back { display: inline-block; color: #1b5e3f; font-weight: 650; font-size: .89rem; margin-bottom: 15px; text-decoration: none; }
 .back:hover { text-decoration: underline; }
 .pageHeading > .iconTile { margin-bottom: 10px; }
-.pageHeading h1, .signIn h1 { font-size: clamp(1.95rem, 4.5vw, 3rem); }
+.pageHeading h1 { font-size: clamp(1.95rem, 4.5vw, 3rem); }
 .submit { justify-content: flex-end; }
-.signIn { max-width: 485px; }
-.signIn h1 { margin-top: 14px; }
-.signIn button { margin-top: 18px; width: 100%; white-space: normal; }
+.signIn { display: grid; align-content: center; min-height: calc(100svh - 71px); max-width: 420px; padding-block: 24px; }
+.signIn .back { justify-self: start; margin-bottom: 12px; }
+.clerkRoot { width: 100%; max-width: 100%; }
+.clerkTitle { font-size: clamp(1.5rem, 6vw, 2rem); line-height: 1.2; letter-spacing: -.025em; }
 .participation { display: grid; grid-template-columns: 1fr 240px; gap: 15px; align-items: center; }
 .participation h2 { margin-bottom: 0 !important; }
 .participation form { display: grid; gap: 8px; }
@@ -44,6 +47,7 @@
   .nav { order: 3; width: 100%; justify-content: center; padding-bottom: 7px; }
   .nav a { flex: 1; justify-content: center; }
   .headerActions { margin-left: auto; }
+  .accountName { order: 2; }
   .participation { grid-template-columns: minmax(0, 1fr); }
 }
 

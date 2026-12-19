@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SignIn, SignOutButton } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ApplicationDialog } from "@/features/applications/application-dialog";
@@ -10,14 +11,12 @@ import { TrackerRuntime } from "@/features/applications/tracker-runtime";
 import { parsePlacementNotice } from "@/features/notices/parse-placement-notice";
 import { ProfileDialog } from "@/features/student-profile/profile-dialog";
 import { dateKey } from "@/lib/dates";
-import { browserStorage } from "@/lib/storage";
-import { enterWorkspace } from "./session";
+import { addApplicationToWorkspace, WorkspaceError } from "@/lib/workspace-storage";
 import styles from "./campus-track.module.css";
 
 type Screen = "home" | "apply" | "login" | "dashboard" | "leaderboard";
 
 const draftKey = "placement-tracker.campus-draft.v1";
-const demoKey = "placement-tracker.campus-demo.v1";
 const leaderboardKey = "placement-tracker.leaderboard-preview.v1";
 const emptyDraft = {
   id: "", notice: "", company: "", role: "", deadline: "", noticeEligibility: "",
@@ -30,7 +29,6 @@ const iconPaths = {
   calendar: "M7 3v4m10-4v4M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1zm-1 5h18m-13 5h2m4 0h2",
   rounds: "M8 12h8M3 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0m13 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
   trophy: "M8 21h8m-4-6v6M7 3h10v6a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4",
-  lock: "M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zm7 4v3",
   notice: "M6 3h9l4 4v14H6zm8 0v5h5M9 12h7m-7 4h7",
 } as const;
 
@@ -104,26 +102,33 @@ function Leaderboard() {
   </main>;
 }
 
-export function CampusTrack({ screen }: { screen: Screen }) {
+export function CampusTrack({ screen, accountId, accountName, clerkReady, workspaceEnabled, canImportDemo = false }: {
+  screen: Screen;
+  accountId: string | null;
+  accountName: string;
+  clerkReady: boolean;
+  workspaceEnabled: boolean;
+  canImportDemo?: boolean;
+}) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [signedIn, setSignedIn] = useState(false);
   const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
+  const signedIn = Boolean(accountId);
   const isTracker = screen === "dashboard" || screen === "leaderboard";
 
   useEffect(() => {
     try {
       const stored = sessionStorage.getItem(draftKey);
-      const authorized = localStorage.getItem(demoKey) === "1";
-      if (stored) setDraft({ ...emptyDraft, ...JSON.parse(stored) });
-      setSignedIn(authorized);
-      if (isTracker && !authorized) router.replace("/apply");
+      const pending = stored ? { ...emptyDraft, ...JSON.parse(stored) } : emptyDraft;
+      setDraft(pending);
+      if (screen === "login" && (accountId || !pending.id || !pending.company || !pending.role)) router.replace("/apply");
     } catch {
-      setError("Browser storage is unavailable. You can still fill the form, but saving requires storage.");
+      setError("This browser could not recover your draft from this tab.");
     } finally { setReady(true); }
-  }, [isTracker, router, screen]);
+  }, [accountId, router, screen]);
 
   function updateDraft(next: Draft) {
     setDraft(next);
@@ -152,8 +157,9 @@ export function CampusTrack({ screen }: { screen: Screen }) {
     setFeedback(hasFields ? "Draft generated. Review the fields below before adding." : "No labeled fields were found. Enter the details below or try the sample notice.");
   }
 
-  function submitApplication(event: FormEvent<HTMLFormElement>) {
+  async function submitApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     setError("");
     const company = draft.company.trim();
     const role = draft.role.trim();
@@ -164,29 +170,29 @@ export function CampusTrack({ screen }: { screen: Screen }) {
       const pending = { ...draft, id, company, role };
       sessionStorage.setItem(draftKey, JSON.stringify(pending));
       setDraft(pending);
-      if (localStorage.getItem(demoKey) !== "1") { router.push("/login"); return; }
+      if (!accountId) { router.push("/login"); return; }
+      if (!workspaceEnabled) return;
 
       const rounds = [...new Set(draft.roundNames.split("\n").map((line) => line.trim()).filter(Boolean))].map((name): PlacementRound =>
         draft.rounds.find((round) => round.name.toLowerCase() === name.toLowerCase()) ?? { name, outcome: "Planned" });
+      if (rounds.length > 100 || rounds.some(({ name }) => name.length > 160)) {
+        setError("Enter up to 100 rounds, with each name at most 160 characters.");
+        return;
+      }
       const entry: Application = {
         id, company, role, status: draft.status, source: "Campus", deadline: draft.deadline,
         noticeEligibility: draft.noticeEligibility.trim(), noticeProcess: draft.noticeProcess.trim(),
         eligibility: "Check requirements", rounds,
       };
-      const existing = browserStorage.loadApplications();
-      if (!existing.some((item) => item.id === id)) browserStorage.saveApplications([entry, ...existing]);
+      setSaving(true);
+      await addApplicationToWorkspace(accountId, entry);
       sessionStorage.removeItem(draftKey);
       setDraft(emptyDraft);
       router.replace("/dashboard");
-    } catch { setError("Your changes couldn’t be saved. Check browser storage and try again."); }
-  }
-
-  function continueDemo() {
-    try {
-      enterWorkspace(localStorage);
-      localStorage.setItem(demoKey, "1");
-      router.replace(draft.id ? "/apply" : "/dashboard");
-    } catch { setError("This browser could not open a demo workspace."); }
+    } catch (cause) {
+      if (cause instanceof WorkspaceError && cause.status === 401) { window.location.assign("/login"); return; }
+      setError(cause instanceof WorkspaceError ? cause.message : "Your changes couldn’t be saved. Your draft is still here.");
+    } finally { setSaving(false); }
   }
 
   return <>
@@ -194,7 +200,9 @@ export function CampusTrack({ screen }: { screen: Screen }) {
       <Link className={styles.brand} href="/"><span className={styles.logo}><Icon name="work" /></span>CampusTrack</Link>
       {isTracker && signedIn && <nav className={styles.nav} aria-label="Tracker"><Link aria-current={screen === "dashboard" ? "page" : undefined} href="/dashboard"><Icon name="work" /> Applications</Link><Link aria-current={screen === "leaderboard" ? "page" : undefined} href="/leaderboard"><Icon name="trophy" /> Leaderboard</Link></nav>}
       <div className={styles.headerActions}>
-        {isTracker && signedIn ? <Link className="primary" href="/apply">Add Application</Link> : screen === "home" && <Link className="secondary" href={signedIn ? "/dashboard" : "/login"}>{signedIn ? "Dashboard" : "Sign in"}</Link>}
+        {signedIn && <span id="signed-in-name" className={styles.accountName} title={accountName || "My account"}>{accountName || "My account"}</span>}
+        {isTracker && signedIn && <><Link className="primary" href="/apply">Add Application</Link><SignOutButton redirectUrl="/"><button type="button" className="secondary">Sign out</button></SignOutButton></>}
+        {screen === "home" && signedIn && <Link className="secondary" href="/dashboard">Dashboard</Link>}
       </div>
     </div></header>
 
@@ -220,24 +228,27 @@ export function CampusTrack({ screen }: { screen: Screen }) {
           <label>Round names, one per line<textarea rows={3} maxLength={1200} value={draft.roundNames} onChange={(event) => updateField("roundNames", event.target.value)} /></label>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className={`${styles.actions} ${styles.submit}`}><button type="submit" className="primary">{signedIn ? "Save Application" : "Add Application"}</button></div>
+        {signedIn && !workspaceEnabled && <p role="status">You’re signed in with Clerk. This demo keeps your draft in this tab.</p>}
+        <div className={`${styles.actions} ${styles.submit}`}><button type="submit" className="primary" disabled={!ready || saving || (signedIn && !workspaceEnabled)}>{saving ? "Saving…" : signedIn ? "Save Application" : "Add Application"}</button></div>
       </form>
     </main>}
 
-    {screen === "login" && <main className={styles.signIn}>
-      <Link className={styles.back} href={draft.id ? "/apply" : "/"}>← {draft.id ? "Back to draft" : "Back to home"}</Link>
-      <section className={styles.card} aria-labelledby="login-title">
-        <span className={styles.iconTile}><Icon name="lock" /></span>
-        <h1 id="login-title">{draft.id ? "Sign in to save your application" : "Sign in to CampusTrack"}</h1>
-        {draft.id && <><p>Continue to return to your draft and save it.</p><div className={styles.previewRow}><Icon name="work" /><div><strong>{draft.company}</strong><span>{draft.role}</span></div></div></>}
-        <p>Local demo access. Campus account sign-in is not connected.</p>
-        <button className="primary" type="button" disabled={!ready} onClick={continueDemo}>{draft.id ? "Continue demo & return to form" : "Continue to demo workspace"}</button>
+    {screen === "login" && (!ready || !draft.id) && <main><p role="status">{error || "Opening your draft…"}</p></main>}
+    {screen === "login" && ready && Boolean(draft.id) && <main className={styles.signIn}>
+      <Link className={styles.back} href="/apply">← Back to draft</Link>
+      <section aria-label="Sign in">
+        {clerkReady ? (
+          <SignIn routing="path" path="/login" withSignUp oauthFlow="redirect"
+            forceRedirectUrl="/apply" signUpForceRedirectUrl="/apply"
+            appearance={{ elements: { rootBox: styles.clerkRoot, cardBox: styles.clerkRoot, headerTitle: styles.clerkTitle } }} />
+        ) : <p>Connect Clerk to enable Google sign-in. Your draft is still here.</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </section>
     </main>}
 
-    {isTracker && !signedIn && <main><p role="status">{error || "Opening CampusTrack…"}</p></main>}
-    {screen === "dashboard" && signedIn && <><Dashboard /><ApplicationDialog /><ProfileDialog /><TrackerRuntime /></>}
+    {screen === "dashboard" && accountId && (workspaceEnabled
+      ? <><Dashboard canImportDemo={canImportDemo} /><ApplicationDialog /><ProfileDialog /><TrackerRuntime accountId={accountId} /></>
+      : <main><h1>You’re signed in</h1><p>This preview is for Clerk sign-in. Your unsaved draft is available in this tab.</p><Link className="secondary" href="/apply">Back to draft</Link></main>)}
     {screen === "leaderboard" && signedIn && <Leaderboard />}
   </>;
 }

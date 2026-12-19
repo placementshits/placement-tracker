@@ -1,14 +1,15 @@
-export function Dashboard() {
+export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
   return (
         <main>
           <section className="page-intro" aria-labelledby="page-title">
             <div>
               <h1 id="page-title" tabIndex={-1}>My placements</h1>
-              <p>Track applications, check eligibility, and stay on top of each round.</p><p className="storage-label"><span aria-hidden="true" /> Stored on this browser</p>
+              <p>Track applications, check eligibility, and stay on top of each round.</p>
+              <p className="storage-label" id="workspace-status" role="status">Loading your private tracker…</p>
             </div>
             <div className="intro-actions">
               <button type="button" className="secondary" id="paste-placement-notice">Paste placement notice</button>
-              <a className="primary" href="/apply">Add Application</a>
+              <a className="primary" id="add-application" href="/apply">Add Application</a>
               <button type="button" className="secondary" id="edit-profile">My profile</button>
             </div>
           </section>
@@ -57,6 +58,8 @@ export function Dashboard() {
             </div>
           </section>
           <p className="notice" id="notice" role="status" aria-live="polite"></p>
+          {canImportDemo && <form action="/api/workspace/import-demo" method="post"><button type="submit" className="secondary">Copy saved demo application</button></form>}
+          <button type="button" className="secondary" id="import-local-workspace" hidden>Import applications and profile from this browser</button>
         </main>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { initializeTracker } from "./tracker-controller";
 
-export function TrackerRuntime() {
-  useEffect(() => initializeTracker(), []);
+export function TrackerRuntime({ accountId }: { accountId: string }) {
+  useEffect(() => initializeTracker(accountId), [accountId]);
   return null;
 }

@@ -19,10 +19,12 @@ export function renderAlerts({ applications, today, openEditor, completeAction }
       const done = element("button", "secondary week-done", "Mark done");
       done.type = "button";
       done.setAttribute("aria-label", "Mark " + title + " for " + entry.company + " as done");
-      done.addEventListener("click", () => {
-        if (completeAction(entry.id)) {
-          (list.querySelector("button") || get("add-application")).focus();
+      done.addEventListener("click", async () => {
+        done.disabled = true;
+        if (await completeAction(entry.id)) {
+          (list.querySelector("button") || document.getElementById("add-application"))?.focus();
         }
+        done.disabled = false;
       });
       item.append(done);
     }

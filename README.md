@@ -9,9 +9,11 @@ npm ci
 npm run dev
 ```
 
-Open [the tracker](http://127.0.0.1:8765/). The project uses the Next.js dev server. Stop any existing Live Server instance on port 8765 before starting it.
+Open [the tracker](http://localhost:8765/). See [local setup](LOCAL-SETUP.md) for Clerk development keys and Google sign-in.
 
-Use the same URL in the same browser profile to access applications saved by the earlier version. The tracker keeps the original browser storage keys. Different browsers and hostnames have separate storage.
+Choose **Start Tracking** to fill or generate a draft. **Add Application** opens Clerk sign-in and returns you to the draft.
+
+The sign-in demo leaves SQLite off. Enable it with `CAMPUS_ENABLE_SQLITE=1` to save tracker data locally. Clerk manages accounts and sessions.
 
 ## Project map
 
@@ -22,6 +24,7 @@ Use the same URL in the same browser profile to access applications saved by the
 | `src/features/alerts` | Weekly schedule, Due Today inputs, and calendar downloads |
 | `src/features/notices` | Placement notice parsing |
 | `src/features/student-profile` | Student profile and eligibility checks |
+| `src/features/workspace-access` | Welcome screen, application draft, and Clerk sign-in |
 | `src/features/interview-prep` | Research, prep plan display, and PDF downloads |
 | `src/lib` | Browser storage, DOM utilities, and date helpers |
 
@@ -29,7 +32,7 @@ The JSX components define the page and dialog structure. The tracker runtime att
 
 ## Interview research
 
-Copy `.env.example` to `.env.local` and set `OPENAI_API_KEY` to enable live research. Restart the Next.js server after changing it. The browser calls `/api/research`, and the server uses the key. **View sourced example** works without a key.
+Set `OPENAI_API_KEY` in your local environment file to enable live research. Restart the Next.js server after changing it. The browser calls `/api/research`, and the server uses the key. **View sourced example** works without a key.
 
 ## Checks
 
@@ -40,4 +43,4 @@ npm run build
 
 ## Before a public release
 
-User accounts, Supabase sync, and deployment are separate from this local migration. Introduce authentication and per-user data access before moving browser data into PostgreSQL or exposing the research API publicly. The browser storage module is the current persistence boundary.
+Configure production Clerk credentials, choose a production storage backend, and apply access controls and usage limits to the research API before public deployment.
