@@ -9,6 +9,7 @@ import { Dashboard } from "@/features/applications/dashboard";
 import { statuses, type Application, type PlacementRound, type ResearchPlan } from "@/features/applications/models";
 import { TrackerRuntime } from "@/features/applications/tracker-runtime";
 import { DraftResearch, type DraftResearchDetails } from "@/features/interview-prep/draft-research";
+import { Leaderboard } from "@/features/leaderboard/leaderboard";
 import { parsePlacementNotice } from "@/features/notices/parse-placement-notice";
 import { ProfileDialog } from "@/features/student-profile/profile-dialog";
 import { dateKey } from "@/lib/dates";
@@ -18,7 +19,6 @@ import styles from "./campus-track.module.css";
 type Screen = "home" | "apply" | "login" | "dashboard" | "leaderboard";
 
 const draftKey = "placement-tracker.campus-draft.v1";
-const leaderboardKey = "placement-tracker.leaderboard-preview.v1";
 const emptyDraft = {
   id: "", notice: "", company: "", role: "", deadline: "", noticeEligibility: "",
   noticeProcess: "", roundNames: "", status: "Saved" as Application["status"], rounds: [] as PlacementRound[],
@@ -67,41 +67,6 @@ function HomeScreen({ signedIn }: { signedIn: boolean }) {
 
 function Feature({ icon, title, children }: { icon: keyof typeof iconPaths; title: string; children: ReactNode }) {
   return <article className={styles.card}><span className={styles.iconTile}><Icon name={icon} /></span><h2>{title}</h2><p>{children}</p></article>;
-}
-
-function Leaderboard() {
-  const [name, setName] = useState("");
-  const [joined, setJoined] = useState("");
-  const [error, setError] = useState("");
-  useEffect(() => {
-    try { setJoined(localStorage.getItem(leaderboardKey) ?? ""); }
-    catch { setError("This browser could not load your preview preferences."); }
-  }, []);
-
-  function updateParticipation(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const next = joined ? "" : name.trim();
-    if (!joined && !next) return;
-    try {
-      if (next) localStorage.setItem(leaderboardKey, next);
-      else localStorage.removeItem(leaderboardKey);
-      setJoined(next);
-      setName("");
-      setError("");
-    } catch { setError("This browser could not save your preview preferences."); }
-  }
-
-  return <main className={styles.flow}>
-    <div className={styles.pageHeading}><span className={styles.iconTile}><Icon name="trophy" /></span><h1>Weekly Prep Leaderboard</h1><p>Compare preparation milestones. Application details stay private.</p></div>
-    <section className={`${styles.card} ${styles.participation}`}><div><h2>Optional participation</h2><p>{joined ? `Preview joined as ${joined}.` : "Try the leaderboard with a display name."}</p><p>Preview only. Names and scores are not shared.</p></div>
-      <form onSubmit={updateParticipation}>{!joined && <label>Display name <input required maxLength={30} value={name} onChange={(event) => setName(event.target.value)} /></label>}<button type="submit" className={joined ? "secondary" : "primary"}>{joined ? "Leave preview" : "Join preview"}</button></form>
-      {error && <p className="error" role="alert">{error}</p>}
-    </section>
-    <section className={`${styles.card} ${styles.rankings}`} aria-label="Sample rankings">
-      <h2>Sample rankings</h2>
-      <ol>{[["Aarav Rao", 6], ["Sofia Lin", 5], ["Maya Patel", 4], ["Devon Kim", 3]].map(([student, streak]) => <li key={student}><strong>{student}</strong><span>{streak}-day prep streak</span></li>)}</ol>
-    </section>
-  </main>;
 }
 
 export function CampusTrack({ screen, accountId, accountName, clerkReady, workspaceEnabled, canImportDemo = false }: {
@@ -293,6 +258,6 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
     </main>}
 
     {screen === "dashboard" && accountId && <><Dashboard canImportDemo={canImportDemo} /><ApplicationDialog /><ProfileDialog /><TrackerRuntime key={accountId} accountId={accountId} storage={storage} /></>}
-    {screen === "leaderboard" && signedIn && <Leaderboard />}
+    {screen === "leaderboard" && accountId && <Leaderboard key={accountId} accountId={accountId} />}
   </>;
 }

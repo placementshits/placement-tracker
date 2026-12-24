@@ -26,6 +26,7 @@ With SQLite off, the dashboard stores applications, prep plans, and profiles in 
 | `src/features/student-profile` | Student profile and eligibility checks |
 | `src/features/workspace-access` | Welcome screen, application draft, and Clerk sign-in |
 | `src/features/interview-prep` | Research, prep plan display, and PDF downloads |
+| `src/features/leaderboard` | Opt-in display names and weekly prep progress |
 | `src/lib` | Browser storage, DOM utilities, and date helpers |
 
 The JSX components define the page and dialog structure. The tracker runtime attaches the existing editor and dashboard behavior inside the React lifecycle. Typed modules hold shared application models, storage, notice parsing, and scheduling logic.
@@ -37,6 +38,10 @@ Set `GROQ_API_KEY` in `.env` and restart Next.js to enable live Groq web search.
 Select **Generate interview prep** on the review screen. Source links appear below the prep table. **Save to Dashboard** keeps the plan with the application, and **Prep PDF** is available on its dashboard row.
 
 Only the application fields used to tailor the plan are sent to Groq. The raw notice and Clerk account information are excluded. The research endpoint has per-account and shared limits within each server process.
+
+## Leaderboard preview
+
+The leaderboard shows sample rankings and your progress for the current Monday–Sunday week. Save a newly completed interview prep checklist item to earn one point for the day. Joining with a display name adds your entry after your first point. Leaving hides your entry and keeps your progress in this browser.
 
 ## Checks
 

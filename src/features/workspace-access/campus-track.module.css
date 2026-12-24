@@ -36,12 +36,6 @@
 .signIn .back { justify-self: start; margin-bottom: 12px; }
 .clerkRoot { width: 100%; max-width: 100%; }
 .clerkTitle { font-size: clamp(1.5rem, 6vw, 2rem); line-height: 1.2; letter-spacing: -.025em; }
-.participation { display: grid; grid-template-columns: 1fr 240px; gap: 15px; align-items: center; }
-.participation h2 { margin-bottom: 0 !important; }
-.participation form { display: grid; gap: 8px; }
-.rankings ol { padding-left: 24px; margin: 0; }
-.rankings li { border-top: 1px solid #e3ebe6; padding: 12px 0 12px 5px; font-size: .9rem; }
-.rankings li span { float: right; color: #446057; }
 
 @media (max-width: 760px) {
   .hero { grid-template-columns: minmax(0, 1fr); padding: 5px 0 24px; gap: 23px; }
@@ -50,7 +44,6 @@
   .nav a { flex: 1; justify-content: center; }
   .headerActions { margin-left: auto; }
   .accountName { order: 2; }
-  .participation { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 460px) {

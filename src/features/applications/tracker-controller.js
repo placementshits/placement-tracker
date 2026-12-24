@@ -4,6 +4,7 @@ import { browserStorage } from "../../lib/storage";
 import { loadWorkspace as fetchWorkspace, saveWorkspace, WorkspaceError } from "../../lib/workspace-storage";
 import { sampleApplications } from "./sample-applications";
 import { statuses, activeStatuses, eligibilityOptions, roundOutcomes, fieldNames, profileFields } from "./models";
+import { hasNewPrepCompletion, recordPrepDay } from "../leaderboard/weekly-progress";
 import { parsePlacementNotice } from "../notices/parse-placement-notice";
 import { eligibilityCheck } from "../student-profile/eligibility";
 import { renderAlerts } from "../alerts/render-alerts";
@@ -477,13 +478,24 @@ export function initializeTracker(accountId, storage) {
       prep,
       research: researchForApplication(),
     };
+    const previous = applications.find(({ id }) => id === editingId);
+    const completedPrepItem = hasNewPrepCompletion(previous?.prep, prep);
     const updated = editingId
       ? applications.map((item) => item.id === editingId ? entry : item)
       : [entry, ...applications];
     const error = await commit(updated, editingId ? "Application updated." : "Application added.");
-    if (events.signal.aborted) return;
-    if (error) setFormError(error);
-    else dialog.close();
+    if (error) {
+      if (!events.signal.aborted) setFormError(error);
+      return;
+    }
+    if (completedPrepItem) {
+      try {
+        if (recordPrepDay(accountId) && !events.signal.aborted) notice.textContent += " You earned today’s prep point.";
+      } catch {
+        if (!events.signal.aborted) notice.textContent += " This browser could not update prep progress.";
+      }
+    }
+    if (!events.signal.aborted) dialog.close();
   });
 
   listen(get("delete-application"), "click", async () => {

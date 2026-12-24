@@ -1,0 +1,26 @@
+.page { display: grid; gap: 16px; max-width: 850px; padding-block: 28px 48px; }
+.heading { padding-bottom: 2px; }
+.icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 12px; border-radius: 11px; color: #1b5e3f; background: #e3f0e7; }
+.heading h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); }
+.heading p, .card p { color: #446057; line-height: 1.5; margin: 6px 0 0; }
+.card { min-width: 0; padding: clamp(14px, 3vw, 23px); border: 1px solid #d9e4dd; border-radius: 16px; background: #fff; }
+.sectionHeading { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: flex-start; }
+.sectionHeading > div { min-width: 0; overflow-wrap: anywhere; }
+.points { white-space: nowrap; color: #1b5e3f; font-size: clamp(1.15rem, 4vw, 1.6rem); }
+.points span { font-size: .78rem; font-weight: 600; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin: 16px 0 12px; padding: 0; list-style: none; }
+.week li { display: grid; place-items: center; align-content: center; gap: 2px; min-height: 54px; padding: 4px 1px; border: 1px solid #e0e9e3; border-radius: 8px; font-size: clamp(.61rem, 2.65vw, .83rem); color: #446057; background: #f4f8f5; }
+.week li[aria-current="date"] { border-color: #4c866a; }
+.week li.done { background: #dceee1; color: #16482d; }
+.week strong { font-size: .92rem; }
+.nextStep, .join { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+.nextStep p { flex: 1 1 210px; }
+.join { margin-top: 12px; }
+.join label { flex: 0 1 280px; min-width: 0; }
+.rankings { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.rankings th, .rankings td { min-width: 0; padding: 10px 7px; border-bottom: 1px solid #e3ebe6; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.rankings th:last-child, .rankings td:last-child { text-align: right; }
+.rankings tbody th { font-weight: 650; }
+.rankings tbody tr:last-child > * { border-bottom: 0; }
+.rankings .myEntry { background: #eaf4ed; }
+.myEntry span { color: #446057; font-weight: 500; }
