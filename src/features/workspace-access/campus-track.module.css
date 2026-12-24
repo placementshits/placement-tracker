@@ -29,7 +29,9 @@
 .back:hover { text-decoration: underline; }
 .pageHeading > .iconTile { margin-bottom: 10px; }
 .pageHeading h1 { font-size: clamp(1.95rem, 4.5vw, 3rem); }
-.submit { justify-content: flex-end; }
+.saveBar { position: sticky; bottom: 8px; z-index: 1; margin-top: 18px; padding: 12px 16px; background: white; border: 1px solid #d9e4dd; border-radius: 14px; box-shadow: 0 4px 16px #173a2414; }
+.saveBar p { margin: 0 0 8px; }
+.saveBar .actions { justify-content: flex-end; margin-top: 0; }
 .signIn { display: grid; align-content: center; min-height: calc(100svh - 71px); max-width: 420px; padding-block: 24px; }
 .signIn .back { justify-self: start; margin-bottom: 12px; }
 .clerkRoot { width: 100%; max-width: 100%; }

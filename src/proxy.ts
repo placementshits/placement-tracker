@@ -8,4 +8,4 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
   return clerkMiddleware({ authorizedParties: [origin] })(request, event);
 }
 
-export const config = { matcher: ["/", "/apply", "/login/:path*", "/dashboard", "/leaderboard", "/api/workspace/:path*", "/__clerk/:path*"] };
+export const config = { matcher: ["/", "/apply", "/login/:path*", "/dashboard", "/leaderboard", "/api/research", "/api/workspace/:path*", "/__clerk/:path*"] };

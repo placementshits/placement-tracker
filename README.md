@@ -11,9 +11,9 @@ npm run dev
 
 Open [the tracker](http://localhost:8765/). See [local setup](LOCAL-SETUP.md) for Clerk development keys and Google sign-in.
 
-Choose **Start Tracking** to fill or generate a draft. **Add Application** opens Clerk sign-in and returns you to the draft.
+Choose **Start Tracking** to fill or generate a draft. Select **Add Application** and sign in through Clerk to review it. Generate interview prep if you want a plan, then select **Save to Dashboard**.
 
-The sign-in demo leaves SQLite off. Enable it with `CAMPUS_ENABLE_SQLITE=1` to save tracker data locally. Clerk manages accounts and sessions.
+With SQLite off, the dashboard stores applications, prep plans, and profiles in the current browser, grouped by signed-in account. Set `CAMPUS_ENABLE_SQLITE=1` to use the local SQLite workspace. Clerk manages sign-in in both modes.
 
 ## Project map
 
@@ -32,7 +32,11 @@ The JSX components define the page and dialog structure. The tracker runtime att
 
 ## Interview research
 
-Set `OPENAI_API_KEY` in your local environment file to enable live research. Restart the Next.js server after changing it. The browser calls `/api/research`, and the server uses the key. **View sourced example** works without a key.
+Set `GROQ_API_KEY` in `.env` and restart Next.js to enable live Groq web search. You can override the default `openai/gpt-oss-120b` model with `GROQ_RESEARCH_MODEL`. Keep the key server-side.
+
+Select **Generate interview prep** on the review screen. Source links appear below the prep table. **Save to Dashboard** keeps the plan with the application, and **Prep PDF** is available on its dashboard row.
+
+Only the application fields used to tailor the plan are sent to Groq. The raw notice and Clerk account information are excluded. The research endpoint has per-account and shared limits within each server process.
 
 ## Checks
 

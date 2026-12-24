@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ApplicationDialog } from "@/features/applications/application-dialog";
 import { Dashboard } from "@/features/applications/dashboard";
-import { statuses, type Application, type PlacementRound } from "@/features/applications/models";
+import { statuses, type Application, type PlacementRound, type ResearchPlan } from "@/features/applications/models";
 import { TrackerRuntime } from "@/features/applications/tracker-runtime";
+import { DraftResearch, type DraftResearchDetails } from "@/features/interview-prep/draft-research";
 import { parsePlacementNotice } from "@/features/notices/parse-placement-notice";
 import { ProfileDialog } from "@/features/student-profile/profile-dialog";
 import { dateKey } from "@/lib/dates";
@@ -21,6 +22,7 @@ const leaderboardKey = "placement-tracker.leaderboard-preview.v1";
 const emptyDraft = {
   id: "", notice: "", company: "", role: "", deadline: "", noticeEligibility: "",
   noticeProcess: "", roundNames: "", status: "Saved" as Application["status"], rounds: [] as PlacementRound[],
+  review: false, research: null as ResearchPlan | null, owner: "",
 };
 type Draft = typeof emptyDraft;
 
@@ -114,21 +116,36 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [researchPending, setResearchPending] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   const signedIn = Boolean(accountId);
+  const storage = workspaceEnabled ? "database" : "browser";
+  const reviewing = ready && signedIn && draft.review && (!draft.owner || draft.owner === accountId);
   const isTracker = screen === "dashboard" || screen === "leaderboard";
 
   useEffect(() => {
     try {
       const stored = sessionStorage.getItem(draftKey);
       const pending = stored ? { ...emptyDraft, ...JSON.parse(stored) } : emptyDraft;
-      setDraft(pending);
+      if (pending.owner && pending.owner !== accountId) {
+        setDraft(emptyDraft);
+      } else if (pending.review && accountId && !pending.owner) {
+        const ownedDraft = { ...pending, owner: accountId };
+        setDraft(ownedDraft);
+        sessionStorage.setItem(draftKey, JSON.stringify(ownedDraft));
+      } else {
+        setDraft(pending);
+      }
       if (screen === "login" && (accountId || !pending.id || !pending.company || !pending.role)) router.replace("/apply");
     } catch {
       setError("This browser could not recover your draft from this tab.");
     } finally { setReady(true); }
   }, [accountId, router, screen]);
+
+  useEffect(() => {
+    if (reviewing) document.getElementById("application-step-title")?.focus();
+  }, [reviewing]);
 
   function updateDraft(next: Draft) {
     setDraft(next);
@@ -157,36 +174,46 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
     setFeedback(hasFields ? "Draft generated. Review the fields below before adding." : "No labeled fields were found. Enter the details below or try the sample notice.");
   }
 
-  async function submitApplication(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (saving) return;
-    setError("");
-    const company = draft.company.trim();
-    const role = draft.role.trim();
-    if (!company || !role) { setError("Enter a company and role."); return; }
+  const rounds = [...new Set(draft.roundNames.split("\n").map((line) => line.trim()).filter(Boolean))].map((name): PlacementRound =>
+    draft.rounds.find((round) => round.name.toLowerCase() === name.toLowerCase()) ?? { name, outcome: "Planned" });
+  const interviewDate = rounds.find(({ name, outcome }) =>
+    /\binterview\b/i.test(name) && ["Planned", "Scheduled"].includes(outcome))?.date ?? "";
+  const details: DraftResearchDetails = {
+    company: draft.company.trim(), role: draft.role.trim(), deadline: draft.deadline,
+    noticeEligibility: draft.noticeEligibility.trim(), noticeProcess: draft.noticeProcess.trim(), interviewDate,
+  };
+  const research = draft.research?.context === JSON.stringify(details) ? draft.research : null;
 
+  function reviewApplication(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (!details.company || !details.role) { setError("Enter a company and role."); return; }
+    if (rounds.length > 100 || rounds.some(({ name }) => name.length > 160)) {
+      setError("Enter up to 100 rounds, with each name at most 160 characters.");
+      return;
+    }
+    const pending = { ...draft, ...details, id: draft.id || crypto.randomUUID(), review: true, research, owner: accountId ?? "" };
     try {
-      const id = draft.id || crypto.randomUUID();
-      const pending = { ...draft, id, company, role };
       sessionStorage.setItem(draftKey, JSON.stringify(pending));
       setDraft(pending);
-      if (!accountId) { router.push("/login"); return; }
-      if (!workspaceEnabled) return;
+      if (!accountId) router.push("/login");
+    } catch {
+      setError("Your draft could not be retained. Allow browser storage and try again.");
+    }
+  }
 
-      const rounds = [...new Set(draft.roundNames.split("\n").map((line) => line.trim()).filter(Boolean))].map((name): PlacementRound =>
-        draft.rounds.find((round) => round.name.toLowerCase() === name.toLowerCase()) ?? { name, outcome: "Planned" });
-      if (rounds.length > 100 || rounds.some(({ name }) => name.length > 160)) {
-        setError("Enter up to 100 rounds, with each name at most 160 characters.");
-        return;
-      }
-      const entry: Application = {
-        id, company, role, status: draft.status, source: "Campus", deadline: draft.deadline,
-        noticeEligibility: draft.noticeEligibility.trim(), noticeProcess: draft.noticeProcess.trim(),
-        eligibility: "Check requirements", rounds,
-      };
-      setSaving(true);
-      await addApplicationToWorkspace(accountId, entry);
-      sessionStorage.removeItem(draftKey);
+  async function saveApplication() {
+    if (!accountId || !reviewing || saving || researchPending) return;
+    setError("");
+    setSaving(true);
+    const { company, role, deadline, noticeEligibility, noticeProcess } = details;
+    const entry: Application = {
+      id: draft.id, company, role, deadline, noticeEligibility, noticeProcess, status: draft.status, source: "Campus",
+      eligibility: "Check requirements", rounds, research,
+    };
+    try {
+      await addApplicationToWorkspace(accountId, entry, storage);
+      try { sessionStorage.removeItem(draftKey); } catch { /* The application was already saved. */ }
       setDraft(emptyDraft);
       router.replace("/dashboard");
     } catch (cause) {
@@ -201,7 +228,7 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
       {isTracker && signedIn && <nav className={styles.nav} aria-label="Tracker"><Link aria-current={screen === "dashboard" ? "page" : undefined} href="/dashboard"><Icon name="work" /> Applications</Link><Link aria-current={screen === "leaderboard" ? "page" : undefined} href="/leaderboard"><Icon name="trophy" /> Leaderboard</Link></nav>}
       <div className={styles.headerActions}>
         {signedIn && <span id="signed-in-name" className={styles.accountName} title={accountName || "My account"}>{accountName || "My account"}</span>}
-        {isTracker && signedIn && <><Link className="primary" href="/apply">Add Application</Link><SignOutButton redirectUrl="/"><button type="button" className="secondary">Sign out</button></SignOutButton></>}
+        {isTracker && signedIn && <SignOutButton redirectUrl="/"><button type="button" className="secondary">Sign out</button></SignOutButton>}
         {screen === "home" && signedIn && <Link className="secondary" href="/dashboard">Dashboard</Link>}
       </div>
     </div></header>
@@ -209,14 +236,15 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
     {screen === "home" && <HomeScreen signedIn={signedIn} />}
     {screen === "apply" && <main className={styles.flow}>
       <Link className={styles.back} href={signedIn ? "/dashboard" : "/"}>← {signedIn ? "Back to dashboard" : "Back to home"}</Link>
-      <div className={styles.pageHeading}><h1>Add Application</h1><p>Paste a placement notice or enter the details yourself.</p></div>
+      <div className={styles.pageHeading}><h1 id="application-step-title" tabIndex={-1}>{reviewing ? "Review Application" : "Add Application"}</h1><p>{reviewing ? details.company + " · " + details.role : "Paste a placement notice or enter the details yourself."}</p></div>
+      {!reviewing && <>
       <section className={styles.card} aria-labelledby="paste-title">
         <h2 id="paste-title"><Icon name="notice" /> Paste placement notice</h2>
         <label>Placement notice<textarea rows={5} maxLength={12000} placeholder="Paste a notice from your placement cell" value={draft.notice} onChange={(event) => updateField("notice", event.target.value)} /></label>
         <div className={styles.actions}><button type="button" className="primary" onClick={generateDraft}>Generate Draft</button><button type="button" className="secondary" onClick={() => updateField("notice", `Company: Stripe\nRole: Software Engineer Intern\nDeadline: ${dateKey()}\nEligibility: CSE and IT, minimum CGPA 7.0\nHiring process: Online assessment → Technical interview`)}>Fill sample notice</button></div>
         {feedback && <p role="status">{feedback}</p>}
       </section>
-      <form className={styles.card} onSubmit={submitApplication}>
+      <form className={styles.card} onSubmit={reviewApplication}>
         <h2><Icon name="work" /> Application Details</h2>
         <div className="field-grid">
           <label>Company name<input required maxLength={100} placeholder="e.g. Stripe" value={draft.company} onChange={(event) => updateField("company", event.target.value)} /></label>
@@ -228,9 +256,27 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
           <label>Round names, one per line<textarea rows={3} maxLength={1200} value={draft.roundNames} onChange={(event) => updateField("roundNames", event.target.value)} /></label>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
-        {signedIn && !workspaceEnabled && <p role="status">You’re signed in with Clerk. This demo keeps your draft in this tab.</p>}
-        <div className={`${styles.actions} ${styles.submit}`}><button type="submit" className="primary" disabled={!ready || saving || (signedIn && !workspaceEnabled)}>{saving ? "Saving…" : signedIn ? "Save Application" : "Add Application"}</button></div>
+        <div className={styles.actions}><button type="submit" className="primary" disabled={!ready}>Add Application</button></div>
       </form>
+      </>}
+      {reviewing && <>
+        <DraftResearch className={styles.card} details={details} plan={research}
+          pending={researchPending} disabled={saving} onPendingChange={setResearchPending}
+          onPlan={(plan) => updateDraft({ ...draft, research: plan, owner: accountId ?? "" })} />
+        <section className={styles.saveBar} aria-label="Save application">
+          {error && <p className="error" role="alert">{error}</p>}
+          {storage === "browser" && <p className="field-hint">Your dashboard is saved in this browser.</p>}
+          <div className={styles.actions}>
+            <button type="button" className="secondary" disabled={saving || researchPending} onClick={() => {
+              setError("");
+              updateDraft({ ...draft, review: false });
+            }}>Edit details</button>
+            <button type="button" className="primary" disabled={saving || researchPending} onClick={saveApplication}>
+              {saving ? "Saving…" : "Save to Dashboard"}
+            </button>
+          </div>
+        </section>
+      </>}
     </main>}
 
     {screen === "login" && (!ready || !draft.id) && <main><p role="status">{error || "Opening your draft…"}</p></main>}
@@ -246,9 +292,7 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
       </section>
     </main>}
 
-    {screen === "dashboard" && accountId && (workspaceEnabled
-      ? <><Dashboard canImportDemo={canImportDemo} /><ApplicationDialog /><ProfileDialog /><TrackerRuntime accountId={accountId} /></>
-      : <main><h1>You’re signed in</h1><p>This preview is for Clerk sign-in. Your unsaved draft is available in this tab.</p><Link className="secondary" href="/apply">Back to draft</Link></main>)}
+    {screen === "dashboard" && accountId && <><Dashboard canImportDemo={canImportDemo} /><ApplicationDialog /><ProfileDialog /><TrackerRuntime key={accountId} accountId={accountId} storage={storage} /></>}
     {screen === "leaderboard" && signedIn && <Leaderboard />}
   </>;
 }

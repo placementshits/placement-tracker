@@ -15,7 +15,7 @@ const application = z.object({
   rounds: z.array(z.object({ name: z.string().trim().min(1).max(160), date: date.optional(), outcome: z.enum(roundOutcomes), notes: limited.optional() })).max(100),
   prep: z.object({ topics: z.string().max(3000), checklist: z.array(z.object({ text: limited, done: z.boolean() })).max(150) }).optional(),
   research: z.object({
-    checkedAt: limited, context: limited,
+    checkedAt: limited, context: z.string().max(6000),
     items: z.array(z.object({
       category: limited, evidence: z.enum(["official", "candidate_report", "recommendation", "unconfirmed"]),
       text: z.string().max(4000), sources: z.array(z.object({ title: limited, url: sourceUrl.max(2500) })).max(20),

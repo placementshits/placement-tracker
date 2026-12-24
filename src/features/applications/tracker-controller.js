@@ -12,7 +12,7 @@ import { createResearchController } from "../interview-prep/research-controller"
 import { prepPdfForApplication } from "../interview-prep/prep-document";
 import { downloadPrepPdf } from "../interview-prep/pdf-export";
 
-export function initializeTracker(accountId) {
+export function initializeTracker(accountId, storage) {
   const statusColors = { Applied: "info", Assessment: "info", Interview: "warn", Offer: "good", Rejected: "bad" };
   const eligibilityColors = { Eligible: "good", "Check requirements": "warn", "Not eligible": "bad" };
   const form = get("application-form");
@@ -55,7 +55,7 @@ export function initializeTracker(accountId) {
     if (saving) return "Wait for the current save to finish.";
     saving = true;
     try {
-      const saved = await saveWorkspace(accountId, { revision, applications: nextApplications, profile: nextProfile });
+      const saved = await saveWorkspace(accountId, { revision, applications: nextApplications, profile: nextProfile }, storage);
       if (events.signal.aborted) return "";
       revision = saved.revision;
       applications = nextApplications;
@@ -496,11 +496,11 @@ export function initializeTracker(accountId) {
 
   async function loadWorkspace() {
     try {
-      const workspace = await fetchWorkspace(accountId, events.signal);
+      const workspace = await fetchWorkspace(accountId, events.signal, storage);
       if (events.signal.aborted) return;
       ({ revision, applications, profile } = workspace);
       storageReadable = true;
-      get("workspace-status").textContent = "Your private tracker is ready";
+      get("workspace-status").textContent = storage === "browser" ? "Saved in this browser" : "Your private tracker is ready";
       get("edit-profile").disabled = false;
       render();
       refreshImportButton();
