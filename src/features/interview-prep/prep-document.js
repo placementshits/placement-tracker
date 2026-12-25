@@ -1,4 +1,5 @@
 import { formatDate } from "../../lib/dates";
+import { classifyEvidence } from "./source-evidence.js";
 
 const evidenceLabels = {
   official: "Official guidance",
@@ -22,7 +23,8 @@ export function buildPrepDocument(details, plan, prep) {
       const number = sourceNumbers.get(source.url);
       if (!refs.includes(number)) refs.push(number);
     }
-    const prefix = [label, evidenceLabels[item.evidence]].filter(Boolean).join(" · ");
+    const evidence = classifyEvidence(details.company, item.evidence, item.sources);
+    const prefix = [label, evidenceLabels[evidence]].filter(Boolean).join(" · ");
     return { text: (prefix ? prefix + " — " : "") + item.text, refs };
   });
   const manualChecklist = new Map((prep?.checklist ?? []).map(({ text, done }) => [text, done]));
