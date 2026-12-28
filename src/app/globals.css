@@ -91,6 +91,7 @@ h2 { font-size: 1.16rem; letter-spacing: -.025em; }
 .metrics dd { margin: 5px 0 0; font-size: 2rem; font-weight: 720; letter-spacing: -.04em; }
 .application-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 15px; overflow: hidden; }
 .week-panel { margin-bottom: 18px; }
+.inbox-alerts { margin-top: 20px; }
 .section-description, .week-empty { color: var(--muted); font-size: .86rem; line-height: 1.5; }
 .section-description { margin-top: 4px; }
 .week-empty { padding: 0 21px 18px; }

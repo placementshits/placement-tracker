@@ -1,10 +1,12 @@
 import { element, formValues, get, addOptions } from "../../lib/browser-dom";
 import { dateKey, formatDate } from "../../lib/dates";
 import { browserStorage } from "../../lib/storage";
-import { loadWorkspace as fetchWorkspace, saveWorkspace, WorkspaceError } from "../../lib/workspace-storage";
+import { browserWorkspaceKey, loadWorkspace as fetchWorkspace, saveWorkspace, WorkspaceError } from "../../lib/workspace-storage";
 import { sampleApplications } from "./sample-applications";
 import { statuses, activeStatuses, eligibilityOptions, roundOutcomes, fieldNames, profileFields } from "./models";
 import { hasNewPrepCompletion, recordPrepDay } from "../leaderboard/weekly-progress";
+import { dismissMailImport, inboxRequest, notifyMailImports, rememberMailbox, syncPlacementMailbox, todayPlacementImports } from "../placement-inbox/mail-import";
+import { safePlacementFormUrl } from "../placement-inbox/placement-email";
 import { parsePlacementNotice } from "../notices/parse-placement-notice";
 import { eligibilityCheck } from "../student-profile/eligibility";
 import { renderAlerts } from "../alerts/render-alerts";
@@ -14,7 +16,7 @@ import { prepPdfForApplication } from "../interview-prep/prep-document";
 import { downloadPrepPdf } from "../interview-prep/pdf-export";
 
 export function initializeTracker(accountId, storage) {
-  const statusColors = { Applied: "info", Assessment: "info", Interview: "warn", Offer: "good", Rejected: "bad" };
+  const statusColors = { "Form filling": "warn", Applied: "info", Assessment: "info", Interview: "warn", Offer: "good", Rejected: "bad" };
   const eligibilityColors = { Eligible: "good", "Check requirements": "warn", "Not eligible": "bad" };
   const form = get("application-form");
   const dialog = get("application-dialog");
@@ -77,10 +79,28 @@ export function initializeTracker(accountId, storage) {
     return !error;
   }
 
+  function renderMailAlerts(today) {
+    const todayImports = todayPlacementImports(applications, today);
+    get("today-inbox-alerts").hidden = !todayImports.length;
+    get("today-inbox-count").textContent = todayImports.length === 1 ? "1 notice added to your tracker"
+      : todayImports.length + " notices added to your tracker";
+    get("today-inbox-list").replaceChildren(...todayImports.slice(0, 5).map((entry) => {
+      const item = element("li", "week-item");
+      const details = element("div", "week-details");
+      const open = element("button", "company-link", entry.company + " · " + entry.role);
+      open.type = "button";
+      open.addEventListener("click", () => openEditor(entry));
+      details.append(open, element("span", "subline", entry.status || "Saved"));
+      item.append(details, element("span", "week-date", entry.deadline ? "Due " + formatDate(entry.deadline) : "Deadline to confirm"));
+      return item;
+    }));
+  }
+
   function render() {
     const today = dateKey();
     renderedDay = today;
     renderAlerts({ applications, today, openEditor, completeAction });
+    renderMailAlerts(today);
     const deadlineLimit = dateKey(7);
     get("total-count").textContent = applications.length;
     get("active-count").textContent = applications.filter(({ status }) => activeStatuses.includes(status)).length;
@@ -162,6 +182,14 @@ export function initializeTracker(accountId, storage) {
       const overdue = nextStep.dateLabel !== "Round" && nextStep.date < today;
       const label = overdue ? "Overdue" : nextStep.dateLabel;
       nextCell.append(element("span", overdue ? "subline overdue" : "subline", label + " · " + formatDate(nextStep.date)));
+    }
+    const formUrl = safePlacementFormUrl(entry.placementFormUrl ?? "");
+    if (formUrl && entry.status === "Form filling" && !entry.actionDone) {
+      const formLink = element("a", "subline", "Open application form");
+      formLink.href = formUrl;
+      formLink.target = "_blank";
+      formLink.rel = "noopener noreferrer";
+      nextCell.append(formLink);
     }
     const checklist = entry.prep?.checklist;
     if (checklist?.length) {
@@ -471,14 +499,15 @@ export function initializeTracker(accountId, storage) {
     }
     addPendingPrepItem();
     const prep = prepDraft();
+    const previous = applications.find(({ id }) => id === editingId);
     const entry = {
+      ...previous,
       id: editingId ?? crypto.randomUUID(), ...details,
       actionDone: !!details.nextAction && form.elements.namedItem("actionDone").checked,
       rounds,
       prep,
       research: researchForApplication(),
     };
-    const previous = applications.find(({ id }) => id === editingId);
     const completedPrepItem = hasNewPrepCompletion(previous?.prep, prep);
     const updated = editingId
       ? applications.map((item) => item.id === editingId ? entry : item)
@@ -500,7 +529,9 @@ export function initializeTracker(accountId, storage) {
 
   listen(get("delete-application"), "click", async () => {
     if (!window.confirm("Delete this application and its placement rounds?")) return;
-    const error = await commit(applications.filter(({ id }) => id !== editingId), "Application deleted.");
+    const deletedId = editingId;
+    const error = await commit(applications.filter(({ id }) => id !== deletedId), "Application deleted.");
+    if (!error && deletedId?.startsWith("mail:")) dismissMailImport(accountId, deletedId);
     if (events.signal.aborted) return;
     if (error) setFormError(error);
     else dialog.close();
@@ -509,7 +540,7 @@ export function initializeTracker(accountId, storage) {
   async function loadWorkspace() {
     try {
       const workspace = await fetchWorkspace(accountId, events.signal, storage);
-      if (events.signal.aborted) return;
+      if (events.signal.aborted || workspace.revision < revision) return;
       ({ revision, applications, profile } = workspace);
       storageReadable = true;
       get("workspace-status").textContent = storage === "browser" ? "Saved in this browser" : "Your private tracker is ready";
@@ -522,7 +553,25 @@ export function initializeTracker(accountId, storage) {
     }
   }
 
-  void loadWorkspace();
+  async function syncMailbox() {
+    if (saving || dialog.open) return;
+    try {
+      const { provider } = await inboxRequest("status", undefined, events.signal);
+      if (!provider || events.signal.aborted) return;
+      rememberMailbox(accountId);
+      const { added } = await syncPlacementMailbox(accountId, storage, events.signal);
+      if (added.length && !events.signal.aborted) {
+        await loadWorkspace();
+        notifyMailImports(added.length);
+      }
+    } catch { /* The Inbox shows connection and scan details. Keep the tracker usable. */ }
+  }
+
+  void loadWorkspace().then(syncMailbox);
+  listen(window, "storage", (event) => {
+    if (storage === "browser" && event.key === browserWorkspaceKey(accountId)) void loadWorkspace();
+  });
+  const inboxClock = setInterval(syncMailbox, 120000);
   function refreshDate() {
     if (storageReadable && renderedDay !== dateKey()) {
       render();
@@ -536,5 +585,6 @@ export function initializeTracker(accountId, storage) {
     events.abort();
     cancelResearch();
     clearInterval(clock);
+    clearInterval(inboxClock);
   };
 }

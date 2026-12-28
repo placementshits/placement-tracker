@@ -1,4 +1,4 @@
-export const statuses = ["Saved", "Applied", "Assessment", "Interview", "Offer", "Rejected"] as const;
+export const statuses = ["Saved", "Form filling", "Applied", "Assessment", "Interview", "Offer", "Rejected"] as const;
 export const activeStatuses = ["Applied", "Assessment", "Interview"] as const;
 export const eligibilityOptions = ["Check requirements", "Eligible", "Not eligible"] as const;
 export const roundOutcomes = ["Planned", "Scheduled", "Awaiting result", "Passed", "Failed", "Skipped"] as const;
@@ -7,7 +7,7 @@ export const profileFields = ["cgpa", "branch", "year", "activeBacklogs"] as con
 export const fieldNames = [
   "company", "role", "status", "source", "deadline", "nextAction", "actionDate",
   "eligibility", "cgpa", "branches", "backlogs", "acceptedBranches", "acceptedYears", "maxBacklogs",
-  "noticeEligibility", "noticeProcess",
+  "noticeEligibility", "noticeProcess", "placementFormUrl",
 ] as const;
 
 export type StudentProfile = Partial<Record<(typeof profileFields)[number], string>>;
@@ -44,6 +44,7 @@ export interface Application extends Partial<ApplicationFields> {
   role: string;
   rounds: PlacementRound[];
   actionDone?: boolean;
+  mailImportedAt?: string;
   prep?: InterviewPrep;
   research?: ResearchPlan | null;
 }

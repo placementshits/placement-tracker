@@ -13,7 +13,7 @@ import { Leaderboard } from "@/features/leaderboard/leaderboard";
 import { parsePlacementNotice } from "@/features/notices/parse-placement-notice";
 import { ProfileDialog } from "@/features/student-profile/profile-dialog";
 import { dateKey } from "@/lib/dates";
-import { addApplicationToWorkspace, WorkspaceError } from "@/lib/workspace-storage";
+import { addApplicationToWorkspace, WorkspaceError, type WorkspaceStorage } from "@/lib/workspace-storage";
 import styles from "./campus-track.module.css";
 
 type Screen = "home" | "apply" | "login" | "dashboard" | "leaderboard";
@@ -69,13 +69,14 @@ function Feature({ icon, title, children }: { icon: keyof typeof iconPaths; titl
   return <article className={styles.card}><span className={styles.iconTile}><Icon name={icon} /></span><h2>{title}</h2><p>{children}</p></article>;
 }
 
-export function CampusTrack({ screen, accountId, accountName, clerkReady, workspaceEnabled, canImportDemo = false }: {
+export function CampusTrack({ screen, accountId, accountName, clerkReady, workspaceStorage: storage, canImportDemo = false, gmailConfigured = false }: {
   screen: Screen;
   accountId: string | null;
   accountName: string;
   clerkReady: boolean;
-  workspaceEnabled: boolean;
+  workspaceStorage: WorkspaceStorage;
   canImportDemo?: boolean;
+  gmailConfigured?: boolean;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -85,7 +86,6 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   const signedIn = Boolean(accountId);
-  const storage = workspaceEnabled ? "database" : "browser";
   const reviewing = ready && signedIn && draft.review && (!draft.owner || draft.owner === accountId);
   const isTracker = screen === "dashboard" || screen === "leaderboard";
 
@@ -192,7 +192,7 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
       <Link className={styles.brand} href="/"><span className={styles.logo}><Icon name="work" /></span>CampusTrack</Link>
       {isTracker && signedIn && <nav className={styles.nav} aria-label="Tracker"><Link aria-current={screen === "dashboard" ? "page" : undefined} href="/dashboard"><Icon name="work" /> Applications</Link><Link aria-current={screen === "leaderboard" ? "page" : undefined} href="/leaderboard"><Icon name="trophy" /> Leaderboard</Link><Link href="/placement-kit"><Icon name="notice" /> Placement Kit</Link></nav>}
       <div className={styles.headerActions}>
-        {screen === "home" && <Link className="secondary" href="/placement-kit">Placement Kit</Link>}
+        {screen === "home" && <><Link className="secondary" href="/placement-kit">Placement Kit</Link><Link className="secondary" href="/placement-inbox">Placement Inbox</Link></>}
         {signedIn && <span id="signed-in-name" className={styles.accountName} title={accountName || "My account"}>{accountName || "My account"}</span>}
         {isTracker && signedIn && <SignOutButton redirectUrl="/"><button type="button" className="secondary">Sign out</button></SignOutButton>}
         {screen === "home" && signedIn && <Link className="secondary" href="/dashboard">Dashboard</Link>}
@@ -258,7 +258,7 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
       </section>
     </main>}
 
-    {screen === "dashboard" && accountId && <><Dashboard canImportDemo={canImportDemo} /><ApplicationDialog /><ProfileDialog /><TrackerRuntime key={accountId} accountId={accountId} storage={storage} /></>}
+    {screen === "dashboard" && accountId && <><Dashboard canImportDemo={canImportDemo} gmailConfigured={gmailConfigured} /><ApplicationDialog /><ProfileDialog /><TrackerRuntime key={accountId} accountId={accountId} storage={storage} /></>}
     {screen === "leaderboard" && accountId && <Leaderboard key={accountId} accountId={accountId} />}
   </>;
 }

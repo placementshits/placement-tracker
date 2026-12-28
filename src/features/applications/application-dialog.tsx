@@ -43,6 +43,7 @@ export function ApplicationDialog() {
               <label>Status <select name="status"></select></label>
               <label>Source <select name="source"><option value="">Select source</option><option>Campus</option><option>Off-campus</option><option>Referral</option></select></label>
               <label>Application deadline <input name="deadline" type="date" /></label>
+              <label>Application form link <input name="placementFormUrl" type="url" pattern="https://.*" maxLength={1200} placeholder="https://…" /></label>
               <label>Next action <input name="nextAction" maxLength={160} placeholder="e.g. Complete online assessment" /></label>
               <label>Next-action date <input name="actionDate" type="date" /></label>
               <label className="check-field"><input name="actionDone" type="checkbox" /> Next action completed</label>

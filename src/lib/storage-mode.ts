@@ -14,3 +14,9 @@ export function clerkConfigured() {
 export function sqliteTrackingEnabled() {
   return process.env.CAMPUS_ENABLE_SQLITE === "1";
 }
+
+export type WorkspaceStorage = "browser" | "sqlite";
+
+export function workspaceBackend(): WorkspaceStorage {
+  return sqliteTrackingEnabled() ? "sqlite" : "browser";
+}

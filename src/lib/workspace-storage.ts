@@ -1,5 +1,8 @@
 import { workspaceSchema } from "./workspace-schema";
 import type { Application, StudentProfile } from "@/features/applications/models";
+import type { WorkspaceStorage } from "./storage-mode";
+
+export type { WorkspaceStorage } from "./storage-mode";
 
 export interface WorkspaceSnapshot {
   revision: number;
@@ -11,9 +14,7 @@ export class WorkspaceError extends Error {
   constructor(message: string, public readonly status: number) { super(message); }
 }
 
-export type WorkspaceStorage = "database" | "browser";
-
-function browserWorkspaceKey(accountId: string) {
+export function browserWorkspaceKey(accountId: string) {
   return "campustrack.workspace.v1." + accountId;
 }
 
@@ -55,25 +56,38 @@ async function workspaceRequest<T>(accountId: string, signal?: AbortSignal, work
   return data as T;
 }
 
-export async function loadWorkspace(accountId: string, signal?: AbortSignal, storage: WorkspaceStorage = "database") {
+export async function loadWorkspace(accountId: string, signal?: AbortSignal, storage: WorkspaceStorage = "sqlite") {
   if (storage === "browser") return readBrowserWorkspace(browserWorkspaceKey(accountId));
   return workspaceRequest<WorkspaceSnapshot>(accountId, signal);
 }
 
-export function saveWorkspace(accountId: string, workspace: WorkspaceSnapshot, storage: WorkspaceStorage = "database") {
+export function saveWorkspace(accountId: string, workspace: WorkspaceSnapshot, storage: WorkspaceStorage = "sqlite") {
   if (storage === "browser") return saveBrowserWorkspace(browserWorkspaceKey(accountId), workspace);
   return workspaceRequest<{ revision: number }>(accountId, undefined, workspace);
 }
 
-export async function addApplicationToWorkspace(accountId: string, application: Application, storage: WorkspaceStorage = "database") {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const workspace = await loadWorkspace(accountId, undefined, storage);
-    if (workspace.applications.some(({ id }) => id === application.id)) return;
+export async function addApplicationsToWorkspace(accountId: string, applications: Application[], storage: WorkspaceStorage = "sqlite", signal?: AbortSignal) {
+  for (let attempt = 0; ; attempt++) {
+    signal?.throwIfAborted();
+    const workspace = await loadWorkspace(accountId, signal, storage);
+    const existing = new Set(workspace.applications.map(({ id }) => id));
+    const added = applications.filter(({ id }) => {
+      if (existing.has(id)) return false;
+      existing.add(id);
+      return true;
+    });
+    if (!added.length) return { added, applications: workspace.applications };
+    const next = [...added, ...workspace.applications];
+    signal?.throwIfAborted();
     try {
-      await saveWorkspace(accountId, { ...workspace, applications: [application, ...workspace.applications] }, storage);
-      return;
+      await saveWorkspace(accountId, { ...workspace, applications: next }, storage);
+      return { added, applications: next };
     } catch (error) {
       if (!(error instanceof WorkspaceError && error.status === 409 && attempt === 0)) throw error;
     }
   }
+}
+
+export async function addApplicationToWorkspace(accountId: string, application: Application, storage: WorkspaceStorage = "sqlite") {
+  await addApplicationsToWorkspace(accountId, [application], storage);
 }

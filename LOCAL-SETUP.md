@@ -28,3 +28,11 @@ Restart Next.js after changing `.env`. Generate a draft, sign in through **Add A
 Add production values directly in your hosting dashboard. Keep `GROQ_API_KEY` and `CLERK_SECRET_KEY` as server secrets. Add `BFL_API_KEY` as a server secret when an image feature uses it. Set `APP_ORIGIN` to the exact public HTTPS origin and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` to the production publishable key.
 
 Use a [production Clerk instance](https://clerk.com/docs/guides/development/deployment/production). Configure the [Google OAuth client in Clerk](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google). Keep SQLite disabled on a host without persistent storage.
+
+## Placement Inbox
+
+Use **Preview sample alert** for the demo, or paste a college email and sign in to save a reviewed draft. The **Form filling** status keeps the form task and its deadline visible on the dashboard.
+
+For live Gmail or Microsoft 365 connections, register a web OAuth app with the provider. Use `http://localhost:8765/api/placement-inbox` as the local redirect URI and keep it on the same origin as CampusTrack. Add the matching `INBOX_*_CLIENT_ID` and `INBOX_*_CLIENT_SECRET` values to the ignored `.env`, then restart Next.js. Enable the Gmail API and grant `gmail.readonly` for Google. For Microsoft, enable delegated `Mail.Read` and choose an account type that supports the intended college tenants. A college or provider may need to approve the app before students can connect.
+
+The pilot scans while the Inbox or dashboard is open. Matching notices with a company and role are saved automatically and appear under **Today’s hiring alerts**. Incomplete notices stay in the Inbox for review. Mail tokens live in server memory for the current Clerk session and expire within an hour. The tracker keeps extracted placement details. Raw emails and attachments are discarded.

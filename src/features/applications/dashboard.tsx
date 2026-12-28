@@ -1,4 +1,6 @@
-export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
+import { GmailConnectAlert } from "@/features/placement-inbox/gmail-connect-alert";
+
+export function Dashboard({ canImportDemo, gmailConfigured }: { canImportDemo: boolean; gmailConfigured: boolean }) {
   return (
         <main>
           <section className="page-intro" aria-labelledby="page-title">
@@ -9,9 +11,19 @@ export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
             </div>
             <div className="intro-actions">
               <button type="button" className="secondary" id="paste-placement-notice">Paste placement notice</button>
+              <a className="secondary" href="/placement-inbox">Placement Inbox</a>
               <a className="primary" id="add-application" href="/apply">Add Application</a>
               <button type="button" className="secondary" id="edit-profile">My profile</button>
             </div>
+          </section>
+
+          <GmailConnectAlert configured={gmailConfigured} />
+
+          <section className="application-panel inbox-alerts" id="today-inbox-alerts" aria-labelledby="today-inbox-title" hidden>
+            <div className="panel-header"><div><h2 id="today-inbox-title">Today’s hiring alerts</h2><p className="section-description" id="today-inbox-count"></p></div>
+              <a className="secondary" href="/placement-inbox">View inbox</a>
+            </div>
+            <ul className="week-list" id="today-inbox-list"></ul>
           </section>
 
           <section className="due-today" id="due-today" aria-labelledby="due-today-title" hidden>
