@@ -190,8 +190,9 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
   return <>
     <header className="topbar"><div className="topbar-inner">
       <Link className={styles.brand} href="/"><span className={styles.logo}><Icon name="work" /></span>CampusTrack</Link>
-      {isTracker && signedIn && <nav className={styles.nav} aria-label="Tracker"><Link aria-current={screen === "dashboard" ? "page" : undefined} href="/dashboard"><Icon name="work" /> Applications</Link><Link aria-current={screen === "leaderboard" ? "page" : undefined} href="/leaderboard"><Icon name="trophy" /> Leaderboard</Link></nav>}
+      {isTracker && signedIn && <nav className={styles.nav} aria-label="Tracker"><Link aria-current={screen === "dashboard" ? "page" : undefined} href="/dashboard"><Icon name="work" /> Applications</Link><Link aria-current={screen === "leaderboard" ? "page" : undefined} href="/leaderboard"><Icon name="trophy" /> Leaderboard</Link><Link href="/placement-kit"><Icon name="notice" /> Placement Kit</Link></nav>}
       <div className={styles.headerActions}>
+        {screen === "home" && <Link className="secondary" href="/placement-kit">Placement Kit</Link>}
         {signedIn && <span id="signed-in-name" className={styles.accountName} title={accountName || "My account"}>{accountName || "My account"}</span>}
         {isTracker && signedIn && <SignOutButton redirectUrl="/"><button type="button" className="secondary">Sign out</button></SignOutButton>}
         {screen === "home" && signedIn && <Link className="secondary" href="/dashboard">Dashboard</Link>}

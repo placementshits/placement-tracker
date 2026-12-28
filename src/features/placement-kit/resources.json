@@ -1,0 +1,717 @@
+[
+  {
+    "category": "College starter kit",
+    "resources": [
+      {
+        "name": "GitHub Learn",
+        "url": "https://learn.github.com/",
+        "description": "Find hands-on exercises for branching, pull requests, and collaboration."
+      },
+      {
+        "name": "GitHub Student Developer Pack",
+        "url": "https://education.github.com/pack",
+        "description": "Check student eligibility for developer tools and hosting offers."
+      },
+      {
+        "name": "Harvard CS50x",
+        "url": "https://cs50.harvard.edu/x/",
+        "description": "Work through introductory computer science lectures and programming assignments."
+      },
+      {
+        "name": "Python Tutorial",
+        "url": "https://docs.python.org/3/tutorial/",
+        "description": "Practice Python syntax, functions, modules, and error handling using official examples."
+      },
+      {
+        "name": "VS Code Getting Started",
+        "url": "https://code.visualstudio.com/docs/getstarted/getting-started",
+        "description": "Set up an editor and learn to navigate files, use the terminal, and debug a project."
+      },
+      {
+        "name": "MDN Learn Web Development",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+        "description": "Build your first web page and learn what HTML, CSS, and JavaScript each do."
+      },
+      {
+        "name": "MIT Missing Semester",
+        "url": "https://missing.csail.mit.edu/",
+        "description": "Learn shell commands, text editing, version control, and debugging for everyday development."
+      },
+      {
+        "name": "Replit",
+        "url": "https://replit.com/",
+        "description": "Try a small coding exercise in the browser when you cannot install a local editor."
+      },
+      {
+        "name": "Pro Git",
+        "url": "https://git-scm.com/book/en/v2",
+        "description": "Look up branching, merging, remotes, and how to recover from common Git mistakes."
+      },
+      {
+        "name": "roadmap.sh",
+        "url": "https://roadmap.sh/",
+        "description": "Compare the skills used in frontend, backend, DevOps, and other technical roles."
+      }
+    ]
+  },
+  {
+    "category": "Coding, DSA & timed tests",
+    "resources": [
+      {
+        "name": "LeetCode",
+        "url": "https://leetcode.com/problemset/",
+        "description": "Practice interview-style coding problems by topic and difficulty."
+      },
+      {
+        "name": "NeetCode Practice",
+        "url": "https://neetcode.io/practice",
+        "description": "Choose a problem by pattern and use the explanation to review your attempt."
+      },
+      {
+        "name": "Striver's A2Z DSA Course",
+        "url": "https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet",
+        "description": "Follow topic-wise practice from programming basics through graphs and dynamic programming."
+      },
+      {
+        "name": "GeeksforGeeks DSA",
+        "url": "https://www.geeksforgeeks.org/dsa/dsa-tutorial-learn-data-structures-and-algorithms/",
+        "description": "Look up data structures and compare algorithm implementations before solving examples."
+      },
+      {
+        "name": "HackerRank Algorithms",
+        "url": "https://www.hackerrank.com/domains/algorithms",
+        "description": "Practice algorithm challenges with automated test cases."
+      },
+      {
+        "name": "InterviewBit",
+        "url": "https://www.interviewbit.com/practice/",
+        "description": "Work through interview questions organized by programming topic."
+      },
+      {
+        "name": "CodeChef Practice",
+        "url": "https://www.codechef.com/practice",
+        "description": "Pick coding problems by difficulty and build accuracy under time limits."
+      },
+      {
+        "name": "Codeforces Problemset",
+        "url": "https://codeforces.com/problemset",
+        "description": "Filter contest problems by rating and topic for timed practice."
+      },
+      {
+        "name": "CSES Problem Set",
+        "url": "https://cses.fi/problemset/",
+        "description": "Use grouped problems to strengthen graph, range query, and dynamic programming skills."
+      },
+      {
+        "name": "Exercism",
+        "url": "https://exercism.org/tracks",
+        "description": "Practice unfamiliar programming languages through small, testable exercises."
+      }
+    ]
+  },
+  {
+    "category": "Aptitude, SQL & CS fundamentals",
+    "resources": [
+      {
+        "name": "IndiaBIX Quantitative Aptitude",
+        "url": "https://www.indiabix.com/aptitude/questions-and-answers/",
+        "description": "Practice the percentages, averages, and time-and-work questions common in screening tests."
+      },
+      {
+        "name": "IndiaBIX Logical Reasoning",
+        "url": "https://www.indiabix.com/logical-reasoning/questions-and-answers/",
+        "description": "Work through reasoning questions and read the explanations after answering."
+      },
+      {
+        "name": "SQLBolt",
+        "url": "https://sqlbolt.com/",
+        "description": "Write queries in the browser as you learn selections, joins, and aggregations."
+      },
+      {
+        "name": "HackerRank SQL",
+        "url": "https://www.hackerrank.com/domains/sql",
+        "description": "Practice writing queries against provided tables and test cases."
+      },
+      {
+        "name": "PostgreSQL Tutorial",
+        "url": "https://www.postgresql.org/docs/current/tutorial.html",
+        "description": "Learn database basics using joins, aggregates, views, and transactions."
+      },
+      {
+        "name": "CMU Intro to Database Systems",
+        "url": "https://15445.courses.cs.cmu.edu/",
+        "description": "Study how indexes, storage, and query execution work under the hood."
+      },
+      {
+        "name": "Operating Systems: Three Easy Pieces",
+        "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+        "description": "Study processes, memory, concurrency, and file systems using the authors' textbook."
+      },
+      {
+        "name": "Nand2Tetris",
+        "url": "https://www.nand2tetris.org/",
+        "description": "Build pieces of a computer system to connect hardware, software, and compilers."
+      },
+      {
+        "name": "Princeton Algorithms",
+        "url": "https://algs4.cs.princeton.edu/home/",
+        "description": "Refresh sorting, searching, graphs, and complexity with examples and exercises."
+      },
+      {
+        "name": "Stanford CS144",
+        "url": "https://cs144.github.io/",
+        "description": "Review transport and networking fundamentals through course materials."
+      }
+    ]
+  },
+  {
+    "category": "Role skills & developer tools",
+    "resources": [
+      {
+        "name": "freeCodeCamp Curriculum",
+        "url": "https://www.freecodecamp.org/learn/",
+        "description": "Use guided exercises and projects to learn web development and programming."
+      },
+      {
+        "name": "The Odin Project",
+        "url": "https://www.theodinproject.com/",
+        "description": "Build web projects while learning Git, frontend development, and backend concepts."
+      },
+      {
+        "name": "Full Stack Open",
+        "url": "https://fullstackopen.com/en/",
+        "description": "Practice React, backend APIs, testing, and related full-stack topics."
+      },
+      {
+        "name": "React Learn",
+        "url": "https://react.dev/learn",
+        "description": "Build interactive components and understand props, state, and rendering."
+      },
+      {
+        "name": "Spring Guides",
+        "url": "https://spring.io/guides",
+        "description": "Build small Java applications, including REST services, with guided examples."
+      },
+      {
+        "name": "Kaggle Learn",
+        "url": "https://www.kaggle.com/learn",
+        "description": "Practice Python, pandas, and introductory data science using short exercises."
+      },
+      {
+        "name": "Microsoft Learn Power BI",
+        "url": "https://learn.microsoft.com/en-us/training/powerplatform/power-bi",
+        "description": "Learn how to prepare data and build reports for analyst projects."
+      },
+      {
+        "name": "Docker Get Started",
+        "url": "https://docs.docker.com/get-started/",
+        "description": "Package an application and explain how another student can run it."
+      },
+      {
+        "name": "Postman Learning Center",
+        "url": "https://learning.postman.com/docs/introduction/overview/",
+        "description": "Send API requests, organize a collection, and check responses."
+      },
+      {
+        "name": "AWS Skill Builder",
+        "url": "https://skillbuilder.aws/",
+        "description": "Explore cloud fundamentals and check which courses or labs fit your budget."
+      }
+    ]
+  },
+  {
+    "category": "Channels & communication",
+    "resources": [
+      {
+        "name": "Abdul Bari",
+        "url": "https://www.youtube.com/@abdul_bari",
+        "description": "Review algorithm walkthroughs before explaining an approach aloud."
+      },
+      {
+        "name": "Jenny's Lectures CS/IT",
+        "url": "https://www.youtube.com/@JennyslecturesCSIT",
+        "description": "Find visual explanations of CS subjects and common programming concepts."
+      },
+      {
+        "name": "CodeWithHarry",
+        "url": "https://www.youtube.com/@CodeWithHarry",
+        "description": "Find Hindi-language walkthroughs for programming and web development."
+      },
+      {
+        "name": "Apna College",
+        "url": "https://www.youtube.com/@ApnaCollegeOfficial",
+        "description": "Find Hindi-language coding lessons and placement-preparation videos."
+      },
+      {
+        "name": "take U forward",
+        "url": "https://www.youtube.com/@takeUforward",
+        "description": "Search for a DSA pattern and compare your solution with a walkthrough."
+      },
+      {
+        "name": "Gaurav Sen",
+        "url": "https://www.youtube.com/@gkcs",
+        "description": "Get familiar with system design vocabulary and common architecture patterns."
+      },
+      {
+        "name": "MIT OpenCourseWare",
+        "url": "https://www.youtube.com/@mitocw",
+        "description": "Watch full lecture series when you need depth on a computer science topic."
+      },
+      {
+        "name": "BBC Learning English",
+        "url": "https://www.bbc.co.uk/learningenglish/",
+        "description": "Practice listening, speaking, and workplace vocabulary with brief lessons."
+      },
+      {
+        "name": "Toastmasters Public Speaking Tips",
+        "url": "https://www.toastmasters.org/resources/public-speaking-tips",
+        "description": "Practice structuring answers and speaking clearly in interviews."
+      },
+      {
+        "name": "Purdue OWL Professional Emails",
+        "url": "https://owl.purdue.edu/owl/general_writing/academic_writing/email_etiquette.html",
+        "description": "Review subject lines, tone, and structure before emailing alumni or recruiters."
+      }
+    ]
+  },
+  {
+    "category": "Projects, portfolios & GitHub repos",
+    "resources": [
+      {
+        "name": "GitHub Explore",
+        "url": "https://github.com/explore",
+        "description": "Find repositories and topics related to the kind of application you want to build."
+      },
+      {
+        "name": "Build Your Own X",
+        "url": "https://github.com/codecrafters-io/build-your-own-x",
+        "description": "Find walkthroughs for building small versions of familiar developer tools."
+      },
+      {
+        "name": "Project Based Learning",
+        "url": "https://github.com/practical-tutorials/project-based-learning",
+        "description": "Pick a language and find project tutorials organized by stack."
+      },
+      {
+        "name": "First Contributions",
+        "url": "https://github.com/firstcontributions/first-contributions",
+        "description": "Practice forking, committing, and submitting your first pull request."
+      },
+      {
+        "name": "Good First Issue",
+        "url": "https://goodfirstissue.dev/",
+        "description": "Browse open-source issues tagged for new contributors."
+      },
+      {
+        "name": "Frontend Mentor",
+        "url": "https://www.frontendmentor.io/challenges",
+        "description": "Turn a design brief into a frontend project you can demonstrate."
+      },
+      {
+        "name": "GitHub Profile README",
+        "url": "https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme",
+        "description": "Add a profile README that points reviewers to your strongest projects."
+      },
+      {
+        "name": "GitHub Pages",
+        "url": "https://docs.github.com/en/pages/quickstart",
+        "description": "Publish a portfolio or project documentation from a repository."
+      },
+      {
+        "name": "Vercel Docs",
+        "url": "https://vercel.com/docs",
+        "description": "Deploy a web project and learn how preview builds work."
+      },
+      {
+        "name": "Behance",
+        "url": "https://www.behance.net/",
+        "description": "Find examples of how designers present a problem, process, and finished work."
+      }
+    ]
+  },
+  {
+    "category": "Hackathons, clubs & open source",
+    "resources": [
+      {
+        "name": "Unstop Hackathons",
+        "url": "https://unstop.com/hackathons",
+        "description": "Find competitions and check student eligibility, team size, and registration deadlines."
+      },
+      {
+        "name": "Devfolio Hackathons",
+        "url": "https://devfolio.co/hackathons",
+        "description": "Browse events and inspect the organizer's rules and submission format."
+      },
+      {
+        "name": "Devpost Hackathons",
+        "url": "https://devpost.com/hackathons/",
+        "description": "Find online and in-person events and review what previous participants built."
+      },
+      {
+        "name": "Major League Hacking",
+        "url": "https://mlh.io/",
+        "description": "Find student hackathon programs and event listings."
+      },
+      {
+        "name": "Smart India Hackathon",
+        "url": "https://sih.gov.in/",
+        "description": "Check current editions, problem statements, and instructions for college participation."
+      },
+      {
+        "name": "HackerEarth Challenges",
+        "url": "https://www.hackerearth.com/challenges/",
+        "description": "Look for open hackathons and coding challenges."
+      },
+      {
+        "name": "Google Developer Groups",
+        "url": "https://developers.google.com/community/gdg",
+        "description": "Find local or campus chapters and check upcoming meetup listings."
+      },
+      {
+        "name": "GitHub Campus Experts",
+        "url": "https://education.github.com/experts",
+        "description": "Explore the student community program if you want to organize events on campus."
+      },
+      {
+        "name": "Google Summer of Code",
+        "url": "https://summerofcode.withgoogle.com/",
+        "description": "Review participating open-source organizations and their contribution requirements."
+      },
+      {
+        "name": "freeCodeCamp Forum",
+        "url": "https://forum.freecodecamp.org/",
+        "description": "Ask for help with projects or review solutions discussed by other learners."
+      }
+    ]
+  },
+  {
+    "category": "Resume, cover letters & applications",
+    "resources": [
+      {
+        "name": "Harvard Resume and Cover Letter Guide",
+        "url": "https://careerservices.fas.harvard.edu/channels/create-a-resume-cv-or-cover-letter/",
+        "description": "Use examples to turn classwork, projects, and internships into evidence-based bullets."
+      },
+      {
+        "name": "MIT Resume Guide",
+        "url": "https://capd.mit.edu/resources/resumes/",
+        "description": "Review resume sections, action verbs, and guidance for writing impact statements."
+      },
+      {
+        "name": "Purdue OWL Cover Letters",
+        "url": "https://owl.purdue.edu/owl/job_search_writing/job_search_letters/cover_letters_1_quick_tips/index.html",
+        "description": "Structure a short cover letter around the role and your relevant experience."
+      },
+      {
+        "name": "Overleaf Resume Templates",
+        "url": "https://www.overleaf.com/latex/templates/tagged/cv",
+        "description": "Find editable LaTeX layouts and choose a simple, legible format."
+      },
+      {
+        "name": "Microsoft Resume Templates",
+        "url": "https://create.microsoft.com/en-us/templates/resumes",
+        "description": "Start from a Word template you can edit for each application."
+      },
+      {
+        "name": "Canva Resume Templates",
+        "url": "https://www.canva.com/resumes/templates/",
+        "description": "Find layouts for a downloadable resume or creative portfolio."
+      },
+      {
+        "name": "Europass CV Builder",
+        "url": "https://europa.eu/europass/en/create-europass-cv",
+        "description": "Create a structured CV when applying for opportunities that accept the Europass format."
+      },
+      {
+        "name": "Hemingway Editor",
+        "url": "https://hemingwayapp.com/",
+        "description": "Flag long or dense sentences before you edit application copy by hand."
+      },
+      {
+        "name": "LinkedIn Help",
+        "url": "https://www.linkedin.com/help/linkedin",
+        "description": "Look up how to manage your profile, featured projects, and job alerts."
+      },
+      {
+        "name": "Huntr",
+        "url": "https://huntr.co/",
+        "description": "Record applications, contacts, deadlines, and follow-up dates."
+      }
+    ]
+  },
+  {
+    "category": "Internships, jobs & company research",
+    "resources": [
+      {
+        "name": "AICTE Internship Portal",
+        "url": "https://internship.aicte-india.org/",
+        "description": "Look for internships and check each listing's eligibility and application instructions."
+      },
+      {
+        "name": "National Career Service India",
+        "url": "https://www.ncs.gov.in/",
+        "description": "Browse vacancies and job fairs through the National Career Service portal."
+      },
+      {
+        "name": "Internshala",
+        "url": "https://internshala.com/internships/",
+        "description": "Filter internships by work mode, location, role, and listing details."
+      },
+      {
+        "name": "LinkedIn Jobs",
+        "url": "https://www.linkedin.com/jobs/",
+        "description": "Find entry-level openings and save searches for relevant titles."
+      },
+      {
+        "name": "Naukri",
+        "url": "https://www.naukri.com/",
+        "description": "Search for fresher openings by role, location, and experience level."
+      },
+      {
+        "name": "Indeed India",
+        "url": "https://in.indeed.com/",
+        "description": "Compare search results for internship, graduate trainee, and junior role titles."
+      },
+      {
+        "name": "Wellfound",
+        "url": "https://wellfound.com/jobs",
+        "description": "Search for startup roles and read employer information before applying."
+      },
+      {
+        "name": "Y Combinator Jobs",
+        "url": "https://www.ycombinator.com/jobs",
+        "description": "Browse roles at YC companies and use company profiles to research employers."
+      },
+      {
+        "name": "Glassdoor",
+        "url": "https://www.glassdoor.co.in/",
+        "description": "Use candidate reports and reviews as context when researching a company."
+      },
+      {
+        "name": "Forage",
+        "url": "https://www.theforage.com/",
+        "description": "Try a virtual job simulation to see examples of tasks in a role."
+      }
+    ]
+  },
+  {
+    "category": "Interviews, mocks & compensation",
+    "resources": [
+      {
+        "name": "Tech Interview Handbook",
+        "url": "https://www.techinterviewhandbook.org/coding-interview-prep/",
+        "description": "Review coding interview formats and practice communicating trade-offs."
+      },
+      {
+        "name": "System Design Primer",
+        "url": "https://github.com/donnemartin/system-design-primer",
+        "description": "Learn system design building blocks and compare sample architecture discussions."
+      },
+      {
+        "name": "Front End Interview Handbook",
+        "url": "https://www.frontendinterviewhandbook.com/",
+        "description": "Review frontend concepts and practice common JavaScript and UI interview questions."
+      },
+      {
+        "name": "LeetCode Interview Experiences",
+        "url": "https://leetcode.com/discuss/interview-experience/",
+        "description": "Read candidate accounts to get a feel for possible rounds and questions."
+      },
+      {
+        "name": "GeeksforGeeks Interview Experiences",
+        "url": "https://www.geeksforgeeks.org/interview-experiences/company-interview-corner/",
+        "description": "Search for company reports and compare multiple candidate accounts."
+      },
+      {
+        "name": "interviewing.io",
+        "url": "https://interviewing.io/",
+        "description": "Explore technical mock interview options and check current pricing and availability."
+      },
+      {
+        "name": "Amazon Interviewing",
+        "url": "https://www.amazon.jobs/content/en/how-we-hire/interviewing-at-amazon",
+        "description": "See the employer's own explanation of interview preparation and formats."
+      },
+      {
+        "name": "Microsoft Interview Tips",
+        "url": "https://careers.microsoft.com/v2/global/en/interviewtips",
+        "description": "Review the employer's interview guidance and expectations."
+      },
+      {
+        "name": "Levels.fyi",
+        "url": "https://www.levels.fyi/",
+        "description": "Compare reported pay by role, level, and location before an offer discussion."
+      },
+      {
+        "name": "Khan Academy Personal Finance",
+        "url": "https://www.khanacademy.org/college-careers-more/personal-finance",
+        "description": "Build vocabulary for evaluating compensation and planning around take-home pay."
+      }
+    ]
+  },
+  {
+    "category": "Certifications & student learning",
+    "resources": [
+      {
+        "name": "NPTEL",
+        "url": "https://nptel.ac.in/",
+        "description": "Find IIT and IISc courses and check whether an optional certification exam is offered."
+      },
+      {
+        "name": "SWAYAM",
+        "url": "https://swayam.gov.in/",
+        "description": "Search Indian online courses by subject, institution, and enrollment period."
+      },
+      {
+        "name": "Cisco Networking Academy",
+        "url": "https://www.netacad.com/",
+        "description": "Find foundational coursework in networking, Python, and IT."
+      },
+      {
+        "name": "Microsoft Credentials",
+        "url": "https://learn.microsoft.com/en-us/credentials/",
+        "description": "Compare certification and applied skills options against your target role."
+      },
+      {
+        "name": "Google Skills",
+        "url": "https://www.skills.google/",
+        "description": "Browse cloud labs and learning paths and check access requirements."
+      },
+      {
+        "name": "IBM SkillsBuild",
+        "url": "https://skillsbuild.org/",
+        "description": "Explore learning paths and available credentials for data and technology."
+      },
+      {
+        "name": "Oracle Academy",
+        "url": "https://academy.oracle.com/",
+        "description": "Check whether your institution offers access to Java, database, or cloud learning."
+      },
+      {
+        "name": "Coursera",
+        "url": "https://www.coursera.org/",
+        "description": "Find university and industry courses and check audit and certificate options."
+      },
+      {
+        "name": "edX",
+        "url": "https://www.edx.org/",
+        "description": "Compare courses from participating institutions and check access terms."
+      },
+      {
+        "name": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/",
+        "description": "Find lecture notes, assignments, and exams for independent study."
+      }
+    ]
+  },
+  {
+    "category": "Trackers, events & networking",
+    "resources": [
+      {
+        "name": "Trello Templates",
+        "url": "https://trello.com/templates",
+        "description": "Set up a board for coding prep, applications, and pending follow-ups."
+      },
+      {
+        "name": "Notion Templates",
+        "url": "https://www.notion.com/templates",
+        "description": "Find editable study dashboards, project trackers, and job-search templates."
+      },
+      {
+        "name": "Google Sheets",
+        "url": "https://workspace.google.com/products/sheets/",
+        "description": "Build a simple shared tracker for deadlines, mock scores, or application status."
+      },
+      {
+        "name": "Todoist",
+        "url": "https://www.todoist.com/",
+        "description": "Save recurring reminders for practice, event registration, and follow-ups."
+      },
+      {
+        "name": "Meetup",
+        "url": "https://www.meetup.com/",
+        "description": "Find local developer meetups where you can meet peers and hear project talks."
+      },
+      {
+        "name": "Eventbrite",
+        "url": "https://www.eventbrite.com/",
+        "description": "Look for career fairs, workshops, and tech events and check admission details."
+      },
+      {
+        "name": "ACM Student Chapters",
+        "url": "https://www.acm.org/chapters",
+        "description": "See what student computing chapters do and look for one at your college."
+      },
+      {
+        "name": "IEEE Students",
+        "url": "https://students.ieee.org/",
+        "description": "Explore student branches, events, and technical communities."
+      },
+      {
+        "name": "Stack Overflow",
+        "url": "https://stackoverflow.com/",
+        "description": "Search errors and explain what you tried when asking a programming question."
+      },
+      {
+        "name": "DEV Community",
+        "url": "https://dev.to/",
+        "description": "Find project write-ups or publish a short explanation of what you built."
+      }
+    ]
+  },
+  {
+    "category": "Reference books, company research & offers",
+    "resources": [
+      {
+        "name": "Open Data Structures",
+        "url": "https://opendatastructures.org/",
+        "description": "Read a freely available textbook when you want deeper explanations of data structures."
+      },
+      {
+        "name": "Think Python",
+        "url": "https://allendowney.github.io/ThinkPython/",
+        "description": "Learn Python through exercises and practice breaking problems into small functions."
+      },
+      {
+        "name": "free-programming-books",
+        "url": "https://github.com/EbookFoundation/free-programming-books",
+        "description": "Browse programming books by language or topic and follow the original publisher or author links."
+      },
+      {
+        "name": "Crunchbase",
+        "url": "https://www.crunchbase.com/",
+        "description": "Look up startup funding and company background before reaching out."
+      },
+      {
+        "name": "India Startup Portal",
+        "url": "https://www.startupindia.gov.in/",
+        "description": "Explore the Indian startup ecosystem and find organizations to research for off-campus outreach."
+      },
+      {
+        "name": "Harvard Program on Negotiation",
+        "url": "https://www.pon.harvard.edu/",
+        "description": "Read negotiation guidance before preparing a salary or offer discussion."
+      },
+      {
+        "name": "Payscale",
+        "url": "https://www.payscale.com/",
+        "description": "Look up compensation data by role and location to support your offer research."
+      },
+      {
+        "name": "Google Careers",
+        "url": "https://www.google.com/about/careers/applications/",
+        "description": "Check official job postings for location, qualifications, and student opportunities."
+      },
+      {
+        "name": "TCS Careers India",
+        "url": "https://www.tcs.com/careers/india",
+        "description": "Find official India hiring information and check eligibility for relevant openings."
+      },
+      {
+        "name": "Infosys Careers",
+        "url": "https://www.infosys.com/careers.html",
+        "description": "Look for graduate opportunities and review the application process at the source."
+      }
+    ]
+  }
+]
