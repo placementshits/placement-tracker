@@ -63,14 +63,14 @@ export function hasConnectedMailbox(accountId: string) {
 }
 
 export async function syncPlacementMailbox(accountId: string, storage: WorkspaceStorage, signal?: AbortSignal) {
-  const { notices } = await inboxRequest<{ notices: PlacementEmail[] }>("scan", undefined, signal);
+  const { notices, warnings = [] } = await inboxRequest<{ notices: PlacementEmail[]; warnings?: string[] }>("scan", undefined, signal);
   const dismissed = new Set(dismissedImports(accountId));
   const candidates = notices.filter(({ id }) => !dismissed.has(id));
   const ready = (notice: PlacementEmail) => Boolean(notice.company.trim() && notice.role.trim());
   const importedAt = new Date().toISOString();
   const result = await addApplicationsToWorkspace(accountId, candidates.filter(ready)
     .map((notice) => placementEmailApplication(notice, importedAt)), storage, signal);
-  return { ...result, incomplete: candidates.filter((notice) => !ready(notice)) };
+  return { ...result, incomplete: candidates.filter((notice) => !ready(notice)), warnings };
 }
 
 export function notifyMailImports(count: number) {

@@ -69,14 +69,13 @@ function Feature({ icon, title, children }: { icon: keyof typeof iconPaths; titl
   return <article className={styles.card}><span className={styles.iconTile}><Icon name={icon} /></span><h2>{title}</h2><p>{children}</p></article>;
 }
 
-export function CampusTrack({ screen, accountId, accountName, clerkReady, workspaceStorage: storage, canImportDemo = false, gmailConfigured = false }: {
+export function CampusTrack({ screen, accountId, accountName, clerkReady, workspaceStorage: storage, canImportDemo = false }: {
   screen: Screen;
   accountId: string | null;
   accountName: string;
   clerkReady: boolean;
   workspaceStorage: WorkspaceStorage;
   canImportDemo?: boolean;
-  gmailConfigured?: boolean;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -258,7 +257,7 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
       </section>
     </main>}
 
-    {screen === "dashboard" && accountId && <><Dashboard canImportDemo={canImportDemo} gmailConfigured={gmailConfigured} /><ApplicationDialog /><ProfileDialog /><TrackerRuntime key={accountId} accountId={accountId} storage={storage} /></>}
+    {screen === "dashboard" && accountId && <><Dashboard canImportDemo={canImportDemo} /><ApplicationDialog /><ProfileDialog /><TrackerRuntime key={accountId} accountId={accountId} storage={storage} /></>}
     {screen === "leaderboard" && accountId && <Leaderboard key={accountId} accountId={accountId} />}
   </>;
 }

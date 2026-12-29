@@ -1,5 +1,8 @@
 import { workspaceIdentity } from "@/lib/account-access";
 import { trackerOrigin } from "@/lib/storage-mode";
+import {
+  connectNangoInbox, disconnectNangoInbox, isNangoProvider, NangoInboxError, nangoInboxStatus, scanNangoInbox, usesNangoInbox,
+} from "@/lib/nango-inbox";
 import { beginConnection, connectedProvider, disconnectMail, finishConnection, MailError, scanMail } from "@/features/placement-inbox/mail-provider";
 
 const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
@@ -29,9 +32,19 @@ export async function POST(request: Request) {
   const identity = await workspaceIdentity();
   if (!identity?.userId || !identity.sessionId) return reply({ error: "Sign in to connect a college mailbox." }, 401);
   const session = identity.sessionId;
-  const action = new URL(request.url).searchParams.get("action");
+  const params = new URL(request.url).searchParams;
+  const action = params.get("action");
 
   try {
+    if (usesNangoInbox()) {
+      const provider = params.get("provider");
+      if (action === "status") return reply(await nangoInboxStatus(identity.userId));
+      if (action === "scan") return reply(await scanNangoInbox(identity.userId));
+      if (!isNangoProvider(provider)) return reply({ error: "Choose Gmail or Outlook." }, 400);
+      if (action === "connect") return reply(await connectNangoInbox(identity.userId, provider));
+      if (action === "disconnect") return reply(await disconnectNangoInbox(identity.userId, provider));
+      return reply({ error: "Choose a valid inbox action." }, 400);
+    }
     if (action === "connect") {
       const provider = new URL(request.url).searchParams.get("provider");
       if (provider !== "google" && provider !== "microsoft") return reply({ error: "Choose a supported mail provider." }, 400);
@@ -49,7 +62,7 @@ export async function POST(request: Request) {
     }
     return reply({ error: "Choose a valid inbox action." }, 400);
   } catch (error) {
-    return error instanceof MailError ? reply({ error: error.message }, error.status)
+    return error instanceof MailError || error instanceof NangoInboxError ? reply({ error: error.message }, error.status)
       : reply({ error: "The inbox request could not be completed. Try again." }, 502);
   }
 }

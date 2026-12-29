@@ -13,14 +13,16 @@ import {
 } from "./mail-import";
 import styles from "./placement-inbox.module.css";
 
-export function PlacementInbox({ accountId, storage, available, canSignIn, callback }: {
+export function PlacementInbox({ accountId, storage, available, canSignIn, callback, nango = false }: {
   accountId: string | null;
   storage: WorkspaceStorage;
   available: readonly MailProvider[];
   canSignIn: boolean;
   callback?: string;
+  nango?: boolean;
 }) {
-  const [provider, setProvider] = useState<MailProvider | null>(null);
+  const [connected, setConnected] = useState<MailProvider[]>([]);
+  const provider = connected[0] ?? null;
   const [mailText, setMailText] = useState("");
   const [notices, setNotices] = useState<PlacementEmail[]>([]);
   const [imports, setImports] = useState<Application[]>([]);
@@ -29,8 +31,10 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
   const [saved, setSaved] = useState(new Set<string>());
   const [saving, setSaving] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(callback === "unavailable"
-    ? "The mailbox connection was cancelled or unavailable. You can still paste a notice." : "");
+  const [message, setMessage] = useState(callback === "admin-approval"
+    ? "Ask your college IT administrator to approve CampusTrack’s read-only Outlook access. You can still add applications manually."
+    : callback === "unavailable" ? "The Outlook connection did not complete. Try again or add an application manually."
+    : callback === "connected" ? "Outlook connected. Checking for hiring notices." : "");
   const [notifications, setNotifications] = useState(false);
   const [supportsNotifications, setSupportsNotifications] = useState(false);
   const seen = useRef(new Set<string>());
@@ -38,8 +42,7 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
   const manualImport = useRef<HTMLDetailsElement>(null);
   const alertsHeading = useRef<HTMLHeadingElement>(null);
   const [showSample, setShowSample] = useState(false);
-  const gmailReady = available.includes("google");
-  const outlookReady = available.includes("microsoft");
+  const outlookReady = available.length > 0;
 
   useEffect(() => {
     function openManualImport() {
@@ -64,18 +67,29 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
     return newItems.length;
   }, []);
 
+  const refreshConnections = useCallback(async (signal?: AbortSignal) => {
+    const data = await inboxRequest<{ provider: MailProvider | null; providers?: MailProvider[] }>("status", undefined, signal);
+    const providers = data.providers ?? (data.provider ? [data.provider] : []);
+    if (signal?.aborted) return;
+    setConnected(providers);
+    if (accountId && providers.length) {
+      rememberMailbox(accountId);
+      setPreviouslyConnected(true);
+    }
+  }, [accountId]);
+
   const scan = useCallback(async (automatic = false) => {
     if (!accountId || scanning.current) return;
     scanning.current = true;
     setBusy(true);
     try {
-      const { added, applications, incomplete } = await syncPlacementMailbox(accountId, storage);
+      const { added, applications, incomplete, warnings } = await syncPlacementMailbox(accountId, storage);
       const count = added.length;
       const toReview = addNotices(incomplete);
       setImports(importedPlacementNotices(applications));
       setSaved(new Set(applications.map(({ id }) => id)));
-      if (count || toReview || !automatic) {
-        const parts = [];
+      if (count || toReview || warnings.length || !automatic) {
+        const parts = [...warnings];
         if (count) parts.push(count === 1 ? "1 hiring notice added to your tracker." : count + " hiring notices added to your tracker.");
         if (toReview) parts.push(toReview === 1 ? "1 notice needs your review." : toReview + " notices need your review.");
         setMessage(parts.join(" ") || "No new placement notices found.");
@@ -84,14 +98,14 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not scan your inbox.");
       if (automatic) {
-        try { setProvider((await inboxRequest<{ provider: MailProvider | null }>("status")).provider); }
-        catch { setProvider(null); }
+        try { await refreshConnections(); }
+        catch { setConnected([]); }
       }
     } finally {
       scanning.current = false;
       setBusy(false);
     }
-  }, [accountId, addNotices, storage]);
+  }, [accountId, addNotices, refreshConnections, storage]);
 
   useEffect(() => {
     const supported = typeof Notification !== "undefined";
@@ -100,14 +114,7 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
     if (!accountId) return;
     setPreviouslyConnected((previous) => previous || hasConnectedMailbox(accountId));
     const abort = new AbortController();
-    void inboxRequest<{ provider: MailProvider | null }>("status").then((data) => {
-      if (abort.signal.aborted) return;
-      setProvider(data.provider);
-      if (data.provider) {
-        rememberMailbox(accountId);
-        setPreviouslyConnected(true);
-      }
-    }).catch(() => {}).finally(() => {
+    void refreshConnections(abort.signal).catch(() => {}).finally(() => {
       if (!abort.signal.aborted) setConnectionChecked(true);
     });
     void loadWorkspace(accountId, abort.signal, storage).then(({ applications }) => {
@@ -116,26 +123,42 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
       setImports(importedPlacementNotices(applications));
     }).catch(() => {});
     return () => abort.abort();
-  }, [accountId, storage]);
+  }, [accountId, refreshConnections, storage]);
 
   useEffect(() => {
     if (!provider) return;
     void scan(true);
     const timer = window.setInterval(() => void scan(true), 120000);
     return () => window.clearInterval(timer);
-  }, [provider, scan]);
+  }, [provider, connected.length, scan]);
 
   async function updateConnection(action: "connect" | "disconnect", mailProvider?: MailProvider) {
     setBusy(true);
     setMessage("");
     try {
-      if (action === "connect") {
+      if (action === "connect" && nango) {
+        const [{ default: Nango }, { sessionToken }] = await Promise.all([
+          import("@nangohq/frontend"), inboxRequest<{ sessionToken: string }>(action, mailProvider),
+        ]);
+        const modal = new Nango().openConnectUI({
+          sessionToken,
+          onEvent(event) {
+            if (event.type === "connect") {
+              modal.close();
+              void refreshConnections().then(() => setMessage((mailProvider ? providerLabels[mailProvider] : "Email") + " connected."))
+                .catch(() => setMessage("Mailbox connected. Reload to refresh the inbox."));
+            } else if (event.type === "error") {
+              setMessage("Email authorization did not finish. Try again or contact your college IT team if approval is required.");
+            }
+          },
+        });
+      } else if (action === "connect") {
         const { url } = await inboxRequest<{ url: string }>(action, mailProvider);
         window.location.assign(url);
       } else {
-        await inboxRequest(action);
-        setProvider(null);
-        setMessage("College email disconnected.");
+        await inboxRequest(action, mailProvider);
+        await refreshConnections();
+        setMessage((mailProvider ? providerLabels[mailProvider] : "Outlook") + " disconnected.");
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The mailbox could not be updated.");
@@ -202,6 +225,10 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
   const hasSavedNotice = imports.length > 0;
 
   function connectButton(mailProvider: MailProvider, label: string, className: string) {
+    if (connected.includes(mailProvider)) {
+      return <button type="button" className="secondary" disabled={busy}
+        onClick={() => void updateConnection("disconnect", mailProvider)}>Disconnect {providerLabels[mailProvider]}</button>;
+    }
     const ready = available.includes(mailProvider);
     if (ready && !accountId && canSignIn) {
       return <SignInButton mode="modal" forceRedirectUrl="/placement-inbox" signUpForceRedirectUrl="/placement-inbox">
@@ -218,14 +245,22 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
         <h1 id="connect-inbox">Placement Inbox</h1>
         <p>Find college hiring emails, application forms, and deadlines in one place.</p>
         <div className={styles.actions}>
-          {provider
-            ? <button type="button" className={styles.heroButton} disabled={busy} onClick={() => void scan()}>{busy ? "Checking inbox…" : "Check for new notices"}</button>
-            : connectButton("google", "Connect college Gmail", styles.heroButton)}
+          {provider && <button type="button" className={styles.heroButton} disabled={busy}
+            onClick={() => void scan()}>{busy ? "Checking inbox…" : "Check for new notices"}</button>}
+          {nango ? <>
+            {connectButton("nango-gmail", "Connect Gmail", provider ? "secondary" : styles.heroButton)}
+            {connectButton("nango-outlook", "Connect Outlook", provider ? "secondary" : styles.heroButton)}
+          </> : !provider && <>
+              {connectButton("microsoft", "Connect College Outlook", styles.heroButton)}
+              {connectButton("google", "Connect Gmail", styles.heroButton)}
+            </>}
         </div>
         <p className={styles.heroHint}>{provider
-          ? providerLabels[provider] + " connected · Automatically adds hiring notices while your inbox or dashboard is open."
-          : !gmailReady ? displaySample ? "Gmail setup is pending. Try the sample alert." : "Reconnect your mailbox to resume imports."
-          : !accountId ? "CampusTrack sign-in comes first, then you choose your college Gmail."
+          ? connected.map((entry) => providerLabels[entry]).join(" and ") + " connected · Checks for hiring notices while your inbox or dashboard is open."
+          : nango ? (outlookReady ? "Connect Gmail, Outlook, or both. CampusTrack uses read-only access to find hiring notices."
+            : "Gmail and Outlook setup is pending. You can paste a placement email to import it now.")
+          : !outlookReady ? "Email setup is pending. You can preview an alert or add an application manually."
+          : !accountId ? "Sign in to CampusTrack, then choose your email account."
           : "Read-only access. Hiring notices go straight to your tracker."}</p>
       </div>
       {displaySample ? <div className={styles.preview} aria-label="Example hiring alert">
@@ -254,12 +289,11 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
                 setMessage(permission === "granted" ? "Desktop alerts are on." : "Desktop alerts are unavailable. New notices still appear here.");
               }}>Turn on desktop alerts</button>}
               {notifications && <span>Desktop alerts are on</span>}
-              <button type="button" className="secondary" disabled={busy} onClick={() => void updateConnection("disconnect")}>Disconnect mailbox</button>
+              {!nango && <button type="button" className="secondary" disabled={busy} onClick={() => void updateConnection("disconnect")}>Disconnect mailbox</button>}
             </div>
           </> : <>
-            <p>Use Microsoft 365 if your college email is hosted on Outlook.</p>
-            {connectButton("microsoft", "Connect Outlook", "secondary")}
-            {!outlookReady && <p>Outlook setup is pending.</p>}
+            <p>Does Microsoft ask for approval? Ask your college IT team to allow CampusTrack to read your Outlook mail.</p>
+            <Link className="secondary" href="/apply">Add application manually</Link>
           </>}
         </div>
       </details>

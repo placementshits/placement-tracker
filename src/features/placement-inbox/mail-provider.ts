@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { readPlacementEmail, type MailProvider, type PlacementEmail } from "./placement-email";
+import { readPlacementEmail, type PlacementEmail } from "./placement-email";
 
 const providers = {
   google: {
@@ -13,6 +13,8 @@ const providers = {
     scope: "https://graph.microsoft.com/Mail.Read",
   },
 };
+
+type MailProvider = keyof typeof providers;
 
 function credentials(provider: MailProvider) {
   const clientId = (provider === "google" ? process.env.INBOX_GOOGLE_CLIENT_ID : process.env.INBOX_MICROSOFT_CLIENT_ID)?.trim();

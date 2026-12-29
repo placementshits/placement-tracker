@@ -1,6 +1,6 @@
 import { parsePlacementNotice } from "@/features/notices/parse-placement-notice";
 
-export const providers = ["google", "microsoft"] as const;
+export const providers = ["google", "microsoft", "nango-gmail", "nango-outlook"] as const;
 export type MailProvider = typeof providers[number];
 
 export function safePlacementFormUrl(value: string) {
@@ -31,6 +31,8 @@ export type PlacementEmail = ReturnType<typeof readPlacementEmail> & {
 };
 
 export const providerLabels: Record<MailProvider, string> = {
+  "nango-gmail": "Gmail",
+  "nango-outlook": "Outlook",
   google: "Google Workspace / Gmail",
   microsoft: "Microsoft 365 / Outlook",
 };
