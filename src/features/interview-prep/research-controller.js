@@ -2,6 +2,7 @@ import { element, formValues, get } from "../../lib/browser-dom";
 import { buildPrepDocument, concisePrepPointer } from "./prep-document";
 
 export function createResearchController({ form, prepItems, addPrepItem }) {
+  const researchButton = get("run-research");
   const researchFields = ["company", "role", "deadline", "noticeEligibility", "noticeProcess"];
   let currentResearch = null;
   let researchRequest = null;
@@ -18,7 +19,7 @@ export function createResearchController({ form, prepItems, addPrepItem }) {
   function cancelResearch() {
     researchRequest?.abort();
     researchRequest = null;
-    get("run-research").disabled = false;
+    researchButton.disabled = false;
   }
 
 
@@ -123,7 +124,7 @@ export function createResearchController({ form, prepItems, addPrepItem }) {
     const context = JSON.stringify(details);
     researchRequest = request;
     exampleResearch = null;
-    get("run-research").disabled = true;
+    researchButton.disabled = true;
     showResearch(null, "Searching official recruitment pages and dated candidate reports…");
     try {
       const response = await fetch("/api/research", {

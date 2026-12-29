@@ -89,6 +89,11 @@ h2 { font-size: 1.16rem; letter-spacing: -.025em; }
 .metrics div { padding: 17px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 13px; }
 .metrics dt { color: var(--muted); font-size: .86rem; font-weight: 600; }
 .metrics dd { margin: 5px 0 0; font-size: 2rem; font-weight: 720; letter-spacing: -.04em; }
+.application-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.application-views { display: flex; flex-wrap: wrap; gap: 8px; }
+.application-views button[aria-pressed="true"] { color: var(--blue); border-color: var(--blue); background: #f0f2ff; }
+.application-view-count { font-size: .78em; margin-inline-start: 3px; font-variant-numeric: tabular-nums; }
+.deadline-notification-status { margin: 7px 0 14px; color: var(--muted); font-size: .82rem; }
 .application-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 15px; overflow: hidden; }
 .week-panel { margin-bottom: 18px; }
 .inbox-alerts { margin-top: 20px; }
@@ -174,7 +179,7 @@ textarea { resize: vertical; }
   .dialog-footer { flex-wrap: wrap; }
 }
 
-/* CampusTrack design tokens and responsive application list. */
+/* PlacementGo design tokens and responsive application list. */
 :root {
   color: #131e18;
   background: #f2f5f3;

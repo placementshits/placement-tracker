@@ -94,7 +94,7 @@ function drawPrepPages(prep) {
       y += 24;
     }
     rule(prepPdfHeight - 43);
-    text("Placement Tracker", margin, prepPdfHeight - 33, small, "#505b73");
+    text("PlacementGo", margin, prepPdfHeight - 33, small, "#505b73");
     text("Page " + pages.length, right - 38, prepPdfHeight - 33, small, "#505b73");
   }
 

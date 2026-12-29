@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { CampusTrack } from "@/features/workspace-access/campus-track";
+import { PlacementGo } from "@/features/workspace-access/placement-go";
 import { pageAccount } from "@/lib/account-access";
 
 async function Login() {
   const account = await pageAccount();
   if (account.accountId) redirect("/apply");
-  return <CampusTrack screen="login" {...account} />;
+  return <PlacementGo screen="login" {...account} />;
 }
 
 export default function LoginPage() {

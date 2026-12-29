@@ -5,8 +5,8 @@ import { clerkConfigured } from "@/lib/storage-mode";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Placement Tracker",
-  description: "Track campus applications, deadlines, and interview preparation.",
+  title: "PlacementGo",
+  description: "Find campus hiring opportunities, track your applications, and prepare for interviews.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

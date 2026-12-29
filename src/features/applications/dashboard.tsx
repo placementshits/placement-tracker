@@ -48,13 +48,19 @@ export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
             <div><dt>Deadlines in 7 days</dt><dd id="deadline-count">0</dd></div>
           </dl>
 
-          <section className="application-panel week-panel" aria-labelledby="week-title">
-            <div className="panel-header">
-              <div><h2 id="week-title">This Week</h2><p className="section-description">Overdue items and what’s coming up in the next seven days.</p></div>
-            </div>
-            <ul className="week-list" id="week-list" hidden></ul>
-            <p className="week-empty" id="week-empty">No upcoming items. Add a deadline, round date, or next-action date to an application.</p>
-          </section>
+          <div className="application-toolbar">
+            <nav className="application-views" aria-label="Application views">
+              <button type="button" className="secondary" data-application-view="all" aria-pressed="true">All applications</button>
+              <button type="button" className="secondary" data-application-view="ongoing" aria-pressed="false">
+                Ongoing applications <span id="ongoing-view-count" className="application-view-count" aria-hidden="true">0</span>
+              </button>
+              <button type="button" className="secondary" data-application-view="due" aria-pressed="false">
+                Due today <span id="due-view-count" className="application-view-count" aria-hidden="true">0</span>
+              </button>
+            </nav>
+            <button type="button" className="secondary" id="deadline-notifications" aria-describedby="deadline-notification-status">Enable deadline notifications</button>
+          </div>
+          <p className="deadline-notification-status" id="deadline-notification-status" role="status"></p>
 
           <section className="application-panel" aria-labelledby="applications-title">
             <div className="panel-header">
@@ -77,6 +83,14 @@ export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
               <button type="button" className="secondary" id="load-examples">Load sample applications</button>
             </div>
           </section>
+          <section className="application-panel week-panel" aria-labelledby="week-title">
+            <div className="panel-header">
+              <div><h2 id="week-title">Next steps this week</h2><p className="section-description">Application deadlines, forms, and upcoming rounds.</p></div>
+            </div>
+            <ul className="week-list" id="week-list" hidden></ul>
+            <p className="week-empty" id="week-empty">No upcoming items. Add a deadline, round date, or next-action date to an application.</p>
+          </section>
+
           <p className="notice" id="notice" role="status" aria-live="polite"></p>
           {canImportDemo && <form action="/api/workspace/import-demo" method="post"><button type="submit" className="secondary">Copy saved demo application</button></form>}
           <button type="button" className="secondary" id="import-local-workspace" hidden>Import applications and profile from this browser</button>

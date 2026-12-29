@@ -14,7 +14,7 @@ import { parsePlacementNotice } from "@/features/notices/parse-placement-notice"
 import { ProfileDialog } from "@/features/student-profile/profile-dialog";
 import { dateKey } from "@/lib/dates";
 import { addApplicationToWorkspace, WorkspaceError, type WorkspaceStorage } from "@/lib/workspace-storage";
-import styles from "./campus-track.module.css";
+import styles from "./placement-go.module.css";
 
 type Screen = "home" | "apply" | "login" | "dashboard" | "leaderboard";
 
@@ -69,7 +69,7 @@ function Feature({ icon, title, children }: { icon: keyof typeof iconPaths; titl
   return <article className={styles.card}><span className={styles.iconTile}><Icon name={icon} /></span><h2>{title}</h2><p>{children}</p></article>;
 }
 
-export function CampusTrack({ screen, accountId, accountName, clerkReady, workspaceStorage: storage, canImportDemo = false }: {
+export function PlacementGo({ screen, accountId, accountName, clerkReady, workspaceStorage: storage, canImportDemo = false }: {
   screen: Screen;
   accountId: string | null;
   accountName: string;
@@ -188,7 +188,7 @@ export function CampusTrack({ screen, accountId, accountName, clerkReady, worksp
 
   return <>
     <header className="topbar"><div className="topbar-inner">
-      <Link className={styles.brand} href="/"><span className={styles.logo}><Icon name="work" /></span>CampusTrack</Link>
+      <Link className={styles.brand} href="/"><span className={styles.logo}><Icon name="work" /></span>PlacementGo</Link>
       {isTracker && signedIn && <nav className={styles.nav} aria-label="Tracker"><Link aria-current={screen === "dashboard" ? "page" : undefined} href="/dashboard"><Icon name="work" /> Applications</Link><Link aria-current={screen === "leaderboard" ? "page" : undefined} href="/leaderboard"><Icon name="trophy" /> Leaderboard</Link><Link href="/placement-kit"><Icon name="notice" /> Placement Kit</Link></nav>}
       <div className={styles.headerActions}>
         {screen === "home" && <><Link className="secondary" href="/placement-kit">Placement Kit</Link><Link className="secondary" href="/placement-inbox">Placement Inbox</Link></>}

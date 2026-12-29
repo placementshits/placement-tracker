@@ -1,4 +1,4 @@
-# Run CampusTrack locally
+# Run PlacementGo locally
 
 Use Node.js 24 and run `npm run dev`. Open `http://localhost:8765` in Chrome. Keep `APP_ORIGIN` set to the exact browser origin. With SQLite off, your dashboard is saved in this browser by signed-in account. Set `CAMPUS_ENABLE_SQLITE=1` to use local SQLite storage.
 
@@ -33,12 +33,12 @@ Use a [production Clerk instance](https://clerk.com/docs/guides/development/depl
 
 Use **Preview sample alert** for the demo, or paste a college email and sign in to save a reviewed draft. The **Form filling** status keeps the form task and its deadline visible on the dashboard.
 
-Use Nango for both mailbox providers by setting MAIL_INBOX_PROVIDER=nango and NANGO_API_KEY in the ignored .env. In Nango, create managed Gmail and Outlook integrations with IDs campustrack-gmail-readonly and campustrack-outlook-readonly in the same environment. The app creates a short-lived session for each connection and requests delegated read-only access. Each signed-in student can connect Gmail and Outlook on the same CampusTrack account, and disconnect either independently.
+Use Nango for both mailbox providers by setting MAIL_INBOX_PROVIDER=nango and NANGO_API_KEY in the ignored .env. In Nango, create managed Gmail and Outlook integrations with IDs campustrack-gmail-readonly and campustrack-outlook-readonly in the same environment. The app creates a short-lived session for each connection and requests delegated read-only access. Each signed-in student can connect Gmail and Outlook on the same PlacementGo account, and disconnect either independently.
 
-CampusTrack checks for hiring notices while the inbox or dashboard is open. Complete notices are saved to the tracker. Incomplete notices stay in the inbox for review. Browser storage works with the database off. The weekly prep leaderboard shows local progress and sample rankings.
+PlacementGo checks for hiring notices while the inbox or dashboard is open. Complete notices are saved to the tracker. Incomplete notices stay in the inbox for review. Browser storage works with the database off. The weekly prep leaderboard shows local progress and sample rankings.
 
 For the older direct Gmail or Outlook setup:
 
-Register a web OAuth app with the provider. Use `http://localhost:8765/api/placement-inbox` as the local redirect URI and keep it on the same origin as CampusTrack. Add the matching `INBOX_*_CLIENT_ID` and `INBOX_*_CLIENT_SECRET` values to the ignored `.env`, then restart Next.js. Enable the Gmail API and grant `gmail.readonly` for Google. For Microsoft, enable delegated `Mail.Read` and choose an account type that supports the intended college tenants. A college or provider may need to approve the app before students can connect.
+Register a web OAuth app with the provider. Use `http://localhost:8765/api/placement-inbox` as the local redirect URI and keep it on the same origin as PlacementGo. Add the matching `INBOX_*_CLIENT_ID` and `INBOX_*_CLIENT_SECRET` values to the ignored `.env`, then restart Next.js. Enable the Gmail API and grant `gmail.readonly` for Google. For Microsoft, enable delegated `Mail.Read` and choose an account type that supports the intended college tenants. A college or provider may need to approve the app before students can connect.
 
 The pilot scans while the Inbox or dashboard is open. Matching notices with a company and role are saved automatically and appear under **Today’s hiring alerts**. Incomplete notices stay in the Inbox for review. Mail tokens live in server memory for the current Clerk session and expire within an hour. The tracker keeps extracted placement details. Raw emails and attachments are discarded.

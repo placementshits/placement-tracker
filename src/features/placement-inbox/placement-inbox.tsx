@@ -32,7 +32,7 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
   const [saving, setSaving] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(callback === "admin-approval"
-    ? "Ask your college IT administrator to approve CampusTrack’s read-only Outlook access. You can still add applications manually."
+    ? "Ask your college IT administrator to approve PlacementGo’s read-only Outlook access. You can still add applications manually."
     : callback === "unavailable" ? "The Outlook connection did not complete. Try again or add an application manually."
     : callback === "connected" ? "Outlook connected. Checking for hiring notices." : "");
   const [notifications, setNotifications] = useState(false);
@@ -257,10 +257,10 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
         </div>
         <p className={styles.heroHint}>{provider
           ? connected.map((entry) => providerLabels[entry]).join(" and ") + " connected · Checks for hiring notices while your inbox or dashboard is open."
-          : nango ? (outlookReady ? "Connect Gmail, Outlook, or both. CampusTrack uses read-only access to find hiring notices."
+          : nango ? (outlookReady ? "Connect Gmail, Outlook, or both. PlacementGo uses read-only access to find hiring notices."
             : "Gmail and Outlook setup is pending. You can paste a placement email to import it now.")
           : !outlookReady ? "Email setup is pending. You can preview an alert or add an application manually."
-          : !accountId ? "Sign in to CampusTrack, then choose your email account."
+          : !accountId ? "Sign in to PlacementGo, then choose your email account."
           : "Read-only access. Hiring notices go straight to your tracker."}</p>
       </div>
       {displaySample ? <div className={styles.preview} aria-label="Example hiring alert">
@@ -292,7 +292,7 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
               {!nango && <button type="button" className="secondary" disabled={busy} onClick={() => void updateConnection("disconnect")}>Disconnect mailbox</button>}
             </div>
           </> : <>
-            <p>Does Microsoft ask for approval? Ask your college IT team to allow CampusTrack to read your Outlook mail.</p>
+            <p>Does Microsoft ask for approval? Ask your college IT team to allow PlacementGo to read your Outlook mail.</p>
             <Link className="secondary" href="/apply">Add application manually</Link>
           </>}
         </div>

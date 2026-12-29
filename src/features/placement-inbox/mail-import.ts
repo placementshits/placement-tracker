@@ -75,6 +75,6 @@ export async function syncPlacementMailbox(accountId: string, storage: Workspace
 
 export function notifyMailImports(count: number) {
   if (!count || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-  try { new Notification("CampusTrack placement inbox", { body: count === 1 ? "A new hiring notice was added to your tracker." : count + " new hiring notices were added to your tracker." }); }
+  try { new Notification("PlacementGo placement inbox", { body: count === 1 ? "A new hiring notice was added to your tracker." : count + " new hiring notices were added to your tracker." }); }
   catch { /* The in-app feed is available even if the browser blocks desktop alerts. */ }
 }

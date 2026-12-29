@@ -10,6 +10,7 @@ import { safePlacementFormUrl } from "../placement-inbox/placement-email";
 import { parsePlacementNotice } from "../notices/parse-placement-notice";
 import { eligibilityCheck } from "../student-profile/eligibility";
 import { renderAlerts } from "../alerts/render-alerts";
+import { deadlineNotificationsEnabled, setDeadlineNotifications, notifyDueApplications } from "../alerts/deadline-notifications";
 import { canDownloadReminder, downloadReminder } from "../alerts/calendar";
 import { createResearchController } from "../interview-prep/research-controller";
 import { prepPdfForApplication } from "../interview-prep/prep-document";
@@ -25,6 +26,9 @@ export function initializeTracker(accountId, storage) {
   const roundList = get("round-list");
   const prepItems = get("prep-items");
   const notice = get("notice");
+  const applicationViews = [...document.querySelectorAll("[data-application-view]")];
+  const notificationButton = get("deadline-notifications");
+  const notificationStatus = get("deadline-notification-status");
   const events = new AbortController();
   const listen = (target, type, callback) => target.addEventListener(type, callback, { signal: events.signal });
   const {
@@ -41,6 +45,7 @@ export function initializeTracker(accountId, storage) {
   let editingId = null;
   let opener = null;
   let renderedDay = "";
+  let applicationView = "all";
   let noticeValues = {};
   let noticeRounds = [];
 
@@ -96,22 +101,57 @@ export function initializeTracker(accountId, storage) {
     }));
   }
 
+  function selectApplicationView(view) {
+    applicationView = view;
+    get("search").value = "";
+    get("status-filter").value = "";
+    for (const button of applicationViews) {
+      button.setAttribute("aria-pressed", String(button.dataset.applicationView === view));
+    }
+    render();
+  }
+
+  function renderNotificationControl(message = "") {
+    const supported = typeof Notification !== "undefined";
+    const enabled = supported && Notification.permission === "granted" && deadlineNotificationsEnabled(accountId);
+    notificationButton.disabled = !supported || Notification.permission === "denied";
+    notificationButton.textContent = enabled ? "Turn off deadline notifications" : "Enable deadline notifications";
+    notificationStatus.textContent = message || (!supported
+      ? "Desktop notifications aren’t available in this browser. Due dates still appear below."
+      : Notification.permission === "denied"
+        ? "Notifications are blocked in your browser. You can allow them in site settings."
+        : "Deadline notifications work while this dashboard is open.");
+  }
+
   function render() {
     const today = dateKey();
     renderedDay = today;
-    renderAlerts({ applications, today, openEditor, completeAction });
+    const due = renderAlerts({ applications, today, openEditor, completeAction });
+    const dueIds = new Set(due.map(({ entry }) => entry.id));
+    const ongoing = applications.filter(({ status }) => status === "Form filling" || activeStatuses.includes(status));
+    get("ongoing-view-count").textContent = ongoing.length;
+    get("due-view-count").textContent = dueIds.size;
+    if (storageReadable) void notifyDueApplications(accountId, today, due, events.signal, () => {
+      window.focus();
+      selectApplicationView("due");
+      applicationViews.find((button) => button.dataset.applicationView === "due")?.focus();
+    });
     renderMailAlerts(today);
     const deadlineLimit = dateKey(7);
     get("total-count").textContent = applications.length;
-    get("active-count").textContent = applications.filter(({ status }) => activeStatuses.includes(status)).length;
-    get("offer-count").textContent = applications.filter(({ status }) => status === "Offer").length;
-    get("deadline-count").textContent = applications.filter(({ status, deadline }) =>
-      status === "Saved" && deadline >= today && deadline <= deadlineLimit
+    get("active-count").textContent = ongoing.length;
+    get("offer-count").textContent = applications.filter(({ status }) => status === "Offer" || status === "Selected").length;
+    get("deadline-count").textContent = applications.filter(({ status, deadline, actionDone }) =>
+      (status === "Saved" || (status === "Form filling" && !actionDone)) && deadline >= today && deadline <= deadlineLimit
     ).length;
 
     const query = get("search").value.trim().toLowerCase();
     const statusFilter = get("status-filter").value;
-    const results = applications.filter(({ company, role, status }) =>
+    const visible = applicationView === "ongoing" ? ongoing
+      : applicationView === "due" ? applications.filter(({ id }) => dueIds.has(id)) : applications;
+    get("applications-title").textContent = applicationView === "ongoing" ? "Ongoing applications"
+      : applicationView === "due" ? "Applications due today" : "My Applications";
+    const results = visible.filter(({ company, role, status }) =>
       (!statusFilter || statusFilter === status) &&
       (company.toLowerCase().includes(query) || role.toLowerCase().includes(query))
     );
@@ -122,11 +162,15 @@ export function initializeTracker(accountId, storage) {
     get("application-rows").replaceChildren(...results.map((entry) => applicationRow(entry, today)));
     get("table-wrap").hidden = results.length === 0;
     get("empty").hidden = results.length > 0;
-    get("empty-title").textContent = applications.length ? "No matching applications" : "No applications yet";
-    get("empty-message").textContent = applications.length
-      ? "Try a different search or status filter."
-      : "Add a company and role to start tracking your placement search.";
-    get("load-examples").hidden = applications.length > 0 || !storageReadable;
+    get("empty-title").textContent = !visible.length && applicationView === "ongoing" ? "No ongoing applications"
+      : !visible.length && applicationView === "due" ? "Nothing due today"
+        : applications.length ? "No matching applications" : "No applications yet";
+    get("empty-message").textContent = !visible.length && applicationView === "ongoing"
+      ? "Applications with a form to fill, an assessment, or an interview appear here, along with submitted applications."
+      : !visible.length && applicationView === "due" ? "Check Next steps this week for upcoming deadlines and rounds."
+        : applications.length ? "Try a different search or status filter."
+          : "Add a company and role to start tracking your placement search.";
+    get("load-examples").hidden = applicationView !== "all" || applications.length > 0 || !storageReadable;
   }
 
   function applicationRow(entry, today) {
@@ -404,6 +448,31 @@ export function initializeTracker(accountId, storage) {
 
   listen(get("search"), "input", render);
   listen(get("status-filter"), "change", render);
+  for (const button of applicationViews) {
+    listen(button, "click", () => selectApplicationView(button.dataset.applicationView));
+  }
+  renderNotificationControl();
+  listen(notificationButton, "click", async () => {
+    if (typeof Notification === "undefined") return;
+    try {
+      if (deadlineNotificationsEnabled(accountId) && Notification.permission === "granted") {
+        setDeadlineNotifications(accountId, false);
+        if (!events.signal.aborted) renderNotificationControl("Deadline notifications are off.");
+        return;
+      }
+      const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      if (events.signal.aborted) return;
+      if (permission !== "granted") {
+        renderNotificationControl();
+        return;
+      }
+      setDeadlineNotifications(accountId, true);
+      renderNotificationControl("Deadline notifications are on while this dashboard is open.");
+      render();
+    } catch {
+      if (!events.signal.aborted) renderNotificationControl("Couldn’t turn on deadline notifications in this browser.");
+    }
+  });
   listen(get("paste-placement-notice"), "click", () => openEditor(null, true));
   listen(get("placement-notice-text"), "input", (event) => {
     fillFromPlacementNotice(event.target.value);
@@ -579,6 +648,10 @@ export function initializeTracker(accountId, storage) {
     }
   }
   listen(document, "visibilitychange", refreshDate);
+  listen(window, "focus", () => {
+    renderNotificationControl();
+    refreshDate();
+  });
   const clock = setInterval(refreshDate, 60_000);
 
   return () => {

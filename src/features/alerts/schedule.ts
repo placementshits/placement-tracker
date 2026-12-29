@@ -15,8 +15,11 @@ export function weekItems(entries: Application[], lastDay: string): ScheduledIte
       if (date && date <= lastDay) items.push({ entry, date, title, type });
     };
     if (entry.status === "Saved") add(entry.deadline, "Apply", "Application deadline");
+    if (entry.status === "Form filling" && !entry.actionDone && !(entry.nextAction && entry.actionDate === entry.deadline)) {
+      add(entry.deadline, "Fill application form", "Application deadline");
+    }
     if (entry.nextAction && !entry.actionDone) add(entry.actionDate, entry.nextAction, "Next action");
-    if (entry.status === "Offer") continue;
+    if (entry.status === "Offer" || entry.status === "Selected") continue;
     for (const round of entry.rounds) {
       if (round.outcome === "Planned" || round.outcome === "Scheduled") add(round.date, round.name, "Placement round");
     }

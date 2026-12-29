@@ -28,7 +28,7 @@ function reminderCalendar({ id, company, role, deadline }, tomorrow, now = new D
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Placement Tracker//Deadline Reminder//EN",
+    "PRODID:-//PlacementGo//Deadline Reminder//EN",
     "BEGIN:VEVENT",
     "UID:" + id + "@placement-tracker.local",
     "DTSTAMP:" + timestamp,

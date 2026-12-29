@@ -1,4 +1,4 @@
-# Placement Tracker
+# PlacementGo
 
 A local-first tracker for campus applications, deadlines, and interview prep.
 

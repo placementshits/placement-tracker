@@ -28,7 +28,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const origin = trackerOrigin();
-  if (!origin || request.headers.get("origin") !== origin) return reply({ error: "Start from CampusTrack." }, 403);
+  if (!origin || request.headers.get("origin") !== origin) return reply({ error: "Start from PlacementGo." }, 403);
   const identity = await workspaceIdentity();
   if (!identity?.userId || !identity.sessionId) return reply({ error: "Sign in to connect a college mailbox." }, 401);
   const session = identity.sessionId;

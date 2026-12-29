@@ -5,7 +5,8 @@ import { weekItems } from "./schedule";
 export function renderAlerts({ applications, today, openEditor, completeAction }) {
   const list = get("week-list");
   const items = weekItems(applications, dateKey(6));
-  renderDueToday(items, today, openEditor);
+  const due = items.filter(({ date }) => date === today);
+  renderDueToday(due, openEditor);
   list.replaceChildren(...items.map(({ entry, date, title, type }) => {
     const item = element("li", "week-item");
     const details = element("div", "week-details");
@@ -32,10 +33,10 @@ export function renderAlerts({ applications, today, openEditor, completeAction }
   }));
   list.hidden = !items.length;
   get("week-empty").hidden = !!items.length;
+  return due;
 }
 
-function renderDueToday(items, today, openEditor) {
-  const due = items.filter(({ date }) => date === today);
+function renderDueToday(due, openEditor) {
   get("due-today").hidden = due.length === 0;
   get("due-today-count").textContent = due.length + (due.length === 1 ? " item" : " items");
   get("due-today-items").replaceChildren(...due.map(({ entry, title }) => {
