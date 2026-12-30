@@ -11,9 +11,9 @@ export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
             </div>
             <div className="intro-actions">
               <button type="button" className="secondary" id="paste-placement-notice">Paste placement notice</button>
-              <Link className="secondary" href="/placement-inbox#connect-inbox">Connect email</Link>
+              <a id="dashboard-connect-email" className="secondary email-connect" hidden href="/placement-inbox#connect-inbox">Connect email</a>
               <a className="primary" id="add-application" href="/apply">Add Application</a>
-              <button type="button" className="secondary" id="edit-profile">My profile</button>
+              <button type="button" className="secondary" id="edit-profile">Eligibility profile</button>
             </div>
           </section>
 

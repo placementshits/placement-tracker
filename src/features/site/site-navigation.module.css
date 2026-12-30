@@ -1,0 +1,74 @@
+.desktop, .account { display: flex; align-items: center; gap: 16px; }
+.desktop { justify-content: flex-end; }
+.desktop a, .menuLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: .9rem;
+}
+.desktop a[aria-current="page"], .menuLinks a[aria-current="page"] { font-weight: 760; color: #e9d4ab; }
+.desktop a:is(:hover, :focus-visible), .menuLinks a:is(:hover, :focus-visible),
+.signOut:is(:hover, :focus-visible), .mobile summary:is(:hover, :focus-visible) { color: #e9d4ab; }
+.icon { display: inline-flex; flex: none; }
+.icon svg { width: 17px; height: 17px; }
+.accountName {
+  max-width: 18ch;
+  overflow: hidden;
+  padding: 6px 11px;
+  border-radius: 20px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: .84rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.signOut { border: 0; padding: 8px 0; background: transparent; color: var(--muted); font-size: .87rem; text-align: left; }
+.mobile { display: none; }
+.menuIcon {
+  width: 16px;
+  height: 12px;
+  border-block: 1px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+}
+@media (max-width: 900px) {
+  .desktop { display: none; }
+  .mobile { display: flex; align-items: center; gap: 8px; position: relative; z-index: 3; }
+  .mobile > a { display: grid; place-items: center; width: 42px; height: 42px; }
+  .mobile > a[aria-current="page"] { color: #e9d4ab; }
+  .mobile summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding-inline: 6px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .mobile summary::-webkit-details-marker { display: none; }
+  .menuLinks {
+    position: absolute;
+    inset: calc(100% + 9px) 0 auto auto;
+    display: grid;
+    gap: 4px;
+    min-width: 190px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 10px 24px var(--card-shadow);
+  }
+  .menuLinks .accountName { max-width: 100%; justify-self: start; margin: 3px 4px; }
+  .menuLinks a, .menuLinks .signOut { padding: 7px 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .icon, .menuIcon { transition: transform .18s ease; }
+  a:focus-visible .icon, summary:focus-visible .menuIcon { transform: translateY(-2px); }
+  a:active .icon, summary:active .menuIcon { transform: scale(.92); }
+  @media (hover: hover) {
+    a:hover .icon, summary:hover .menuIcon { transform: translateY(-2px); }
+  }
+}

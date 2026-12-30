@@ -1,0 +1,78 @@
+.preview {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: clamp(13px, 2.7vw, 22px);
+  scroll-margin-top: 22px;
+  border: 1px solid #49463f;
+  border-radius: 18px;
+  background: linear-gradient(150deg, #292823, #1c1c1b 62%);
+  box-shadow: 0 16px 45px #0005;
+}
+.preview h2 { margin-bottom: 13px; font-size: 1.22rem; }
+.controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #403d35;
+  border-radius: 10px;
+  background: #191918;
+}
+.controls button {
+  min-height: 40px;
+  padding: 6px 3px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #c8c4bb;
+  font-size: .79rem;
+  line-height: 1.2;
+}
+.controls button:hover, .controls button[aria-pressed="true"] {
+  border-color: #76694e;
+  background: #343026;
+  color: #f3ecdd;
+}
+.scene {
+  --step-ink: #d6c8a6;
+  margin-top: 10px;
+  padding: clamp(11px, 2vw, 16px);
+  border: 1px solid #403d35;
+  border-radius: 11px;
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--step-ink) 10%, transparent), transparent 70%), #1a1a18;
+}
+.scene[data-step="1"] { --step-ink: #b1c8c0; }
+.scene[data-step="2"] { --step-ink: #dec89f; }
+.scene h3 { font-size: 1rem; }
+.scene ul { display: grid; gap: 6px; padding: 0; margin: 11px 0 0; list-style: none; }
+.scene li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #ffffff13;
+  border-radius: 6px;
+  background: #ffffff07;
+  font-size: .8rem;
+}
+.scene li::before {
+  width: 5px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: var(--step-ink);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--step-ink) 60%, transparent);
+  content: "";
+}
+
+@keyframes scene-open {
+  from { opacity: .45; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene { animation: scene-open .27s ease-out both; }
+  .scene li { animation: scene-open .32s ease-out both; }
+  .scene li:nth-child(2) { animation-delay: .05s; }
+  .scene li:nth-child(3) { animation-delay: .1s; }
+}

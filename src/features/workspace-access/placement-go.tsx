@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { SignIn, SignOutButton } from "@clerk/nextjs";
+import { SignIn } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ApplicationDialog } from "@/features/applications/application-dialog";
 import { Dashboard } from "@/features/applications/dashboard";
 import { statuses, type Application, type PlacementRound, type ResearchPlan } from "@/features/applications/models";
@@ -12,8 +12,11 @@ import { DraftResearch, type DraftResearchDetails } from "@/features/interview-p
 import { Leaderboard } from "@/features/leaderboard/leaderboard";
 import { parsePlacementNotice } from "@/features/notices/parse-placement-notice";
 import { ProfileDialog } from "@/features/student-profile/profile-dialog";
-import { dateKey } from "@/lib/dates";
+import { InboxIcon } from "@/features/placement-inbox/inbox-nav";
 import { addApplicationToWorkspace, WorkspaceError, type WorkspaceStorage } from "@/lib/workspace-storage";
+import { PlacementIntroFlight, PlacementLaunch, PlacementTrail } from "./placement-launch";
+import { PlacementIcon as Icon, type PlacementIconName } from "./placement-icons";
+import { PlacementPreview } from "./placement-preview";
 import styles from "./placement-go.module.css";
 
 type Screen = "home" | "apply" | "login" | "dashboard" | "leaderboard";
@@ -26,53 +29,68 @@ const emptyDraft = {
 };
 type Draft = typeof emptyDraft;
 
-const iconPaths = {
-  work: "M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm-2 6h20m-12 0v2h4v-2",
-  calendar: "M7 3v4m10-4v4M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1zm-1 5h18m-13 5h2m4 0h2",
-  rounds: "M8 12h8M3 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0m13 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
-  trophy: "M8 21h8m-4-6v6M7 3h10v6a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4",
-  notice: "M6 3h9l4 4v14H6zm8 0v5h5M9 12h7m-7 4h7",
-} as const;
-
-function Icon({ name }: { name: keyof typeof iconPaths }) {
-  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={iconPaths[name]} /></svg>;
-}
-
 function HomeScreen({ signedIn }: { signedIn: boolean }) {
   return <main className={styles.home}>
     <section className={styles.hero}>
-      <div>
-        <h1>Track campus applications, deadlines, and interview rounds in one place.</h1>
-        <p>Turn a campus placement notice into an editable draft. See what’s due and stay ready for the next round.</p>
+      <PlacementTrail>
+        <span><Icon name="work" /></span>
+        <span><Icon name="notice" /></span>
+        <span><Icon name="rounds" /></span>
+        <span><Icon name="trophy" /></span>
+      </PlacementTrail>
+      <PlacementLaunch />
+      <div className={styles.heroCopy}>
+        <h1>Stay on top of campus placements.</h1>
         <div className={styles.actions}>
-          <Link className="primary" href="/apply"><Icon name="work" /> Start Tracking</Link>
-          {signedIn ? <Link className="secondary" href="/dashboard">Open dashboard</Link> : <a className="secondary" href="#dashboard-preview">Preview dashboard</a>}
+          <Link className="primary" href={signedIn ? "/dashboard" : "/apply"}><Icon name="work" />{signedIn ? "Open Dashboard" : "Start Tracking"}</Link>
+          <Link className="secondary" href="/placement-kit">Explore Placement Kit</Link>
         </div>
-        {!signedIn && <p className={styles.small}>Draft your first application before signing in.</p>}
+        {!signedIn && <p className={styles.small}>Start with a draft. Sign in when you’re ready to add it.</p>}
       </div>
-      <aside id="dashboard-preview" className={styles.heroPreview} aria-label="Dashboard example">
-        <div className={styles.previewHeader}><span className={styles.iconTile}><Icon name="work" /></span><div><strong>My placements</strong><span>Example dashboard</span></div></div>
-        <div className={styles.previewDue}><Icon name="calendar" /><div><strong>Due Today</strong><span>Stripe · Software Engineer Intern</span></div></div>
-        <div className={styles.previewRow}><span className={styles.iconTile}><Icon name="work" /></span><div><strong>Stripe</strong><span>Software Engineer Intern</span></div><span className={styles.status}>Saved</span></div>
-        <div className={styles.previewRow}><span className={styles.iconTile}><Icon name="rounds" /></span><div><strong>Interview rounds</strong><span>Assessment → Technical interview</span></div></div>
-      </aside>
+      <PlacementPreview />
     </section>
-    <section className={styles.features} aria-label="Tracker features">
-      <Feature icon="work" title="Applications">Paste a notice and review the company, role, and eligibility before saving.</Feature>
-      <Feature icon="calendar" title="Deadlines">See what’s due today and what’s coming up this week.</Feature>
-      <Feature icon="rounds" title="Interview rounds">Track each round and keep your preparation checklist with the application.</Feature>
+    <section className={styles.featureSection} aria-labelledby="features-title">
+      <h2 id="features-title">What you can do</h2>
+      <div className={styles.features}>
+        <Feature icon="notice" title="Add an application" href="/apply" description="Paste a placement notice to fill in the details, then review your draft." />
+        <Feature icon="calendar" title="Deadline alerts" href="/dashboard" description="See what’s due today and turn on browser reminders." />
+        <Feature id="interview-prep" icon="rounds" title="Interview prep" href="/placement-kit" description="Find practice resources and create a prep plan for a saved application." />
+        <Feature icon="mail" title="Placement Inbox" href="/placement-inbox" description="Import hiring notices from Gmail or Outlook into your tracker." />
+        <Feature icon="trophy" title="Leaderboard" href="/leaderboard" description="Track your weekly interview-prep progress." />
+        <Feature icon="notice" title="Placement Kit" href="/placement-kit" description="Browse resources for coding, aptitude, résumés, and mock interviews." />
+      </div>
+    </section>
+    <section className={styles.homeCta} aria-labelledby="next-application-title">
+      <h2 id="next-application-title">Ready for your next application?</h2>
+      <Link className="primary" href={signedIn ? "/dashboard" : "/apply"}>
+        {signedIn ? "Open Dashboard" : "Start Tracking"} <span aria-hidden="true">↗</span>
+      </Link>
     </section>
   </main>;
 }
 
-function Feature({ icon, title, children }: { icon: keyof typeof iconPaths; title: string; children: ReactNode }) {
-  return <article className={styles.card}><span className={styles.iconTile}><Icon name={icon} /></span><h2>{title}</h2><p>{children}</p></article>;
+function Feature({ icon, title, href, description, id }: {
+  icon: PlacementIconName | "mail";
+  title: string;
+  href: string;
+  description: string;
+  id?: string;
+}) {
+  return <article id={id} className={styles.feature}>
+    <Link href={href} className={`${styles.card} ${styles.featureLink}`}>
+      <span className={styles.iconTile}>{icon === "mail" ? <InboxIcon className={styles.glyph} /> : <Icon name={icon} />}</span>
+      <div>
+        <h3>{title}</h3>
+        <p>{description}</p>
+      </div>
+      <span className={styles.featureArrow} aria-hidden="true">↗</span>
+    </Link>
+  </article>;
 }
 
-export function PlacementGo({ screen, accountId, accountName, clerkReady, workspaceStorage: storage, canImportDemo = false }: {
+export function PlacementGo({ screen, accountId, clerkReady, workspaceStorage: storage, canImportDemo = false }: {
   screen: Screen;
   accountId: string | null;
-  accountName: string;
   clerkReady: boolean;
   workspaceStorage: WorkspaceStorage;
   canImportDemo?: boolean;
@@ -86,7 +104,6 @@ export function PlacementGo({ screen, accountId, accountName, clerkReady, worksp
   const [feedback, setFeedback] = useState("");
   const signedIn = Boolean(accountId);
   const reviewing = ready && signedIn && draft.review && (!draft.owner || draft.owner === accountId);
-  const isTracker = screen === "dashboard" || screen === "leaderboard";
 
   useEffect(() => {
     try {
@@ -122,7 +139,7 @@ export function PlacementGo({ screen, accountId, accountName, clerkReady, worksp
   }
 
   function generateDraft() {
-    if (!draft.notice.trim()) { setFeedback("Paste a placement notice or use the sample first."); return; }
+    if (!draft.notice.trim()) { setFeedback("Paste a placement notice first."); return; }
     const parsed = parsePlacementNotice(draft.notice);
     const processRounds = parsed.noticeProcess.split("\n").flatMap((line) =>
       line.replace(/^[^:]+:\s*/, "").split(/\s*(?:→|->|;)\s*/)).map((name) => name.trim()).filter(Boolean);
@@ -135,7 +152,7 @@ export function PlacementGo({ screen, accountId, accountName, clerkReady, worksp
       roundNames: draft.roundNames || roundNames, rounds: parsed.rounds,
     });
     const hasFields = Boolean(parsed.company || parsed.role || parsed.deadline || parsed.noticeEligibility || parsed.noticeProcess || parsed.rounds.length);
-    setFeedback(hasFields ? "Draft generated. Review the fields below before adding." : "No labeled fields were found. Enter the details below or try the sample notice.");
+    setFeedback(hasFields ? "Draft generated. Review the fields below before adding." : "No labeled fields were found. Enter the details below.");
   }
 
   const rounds = [...new Set(draft.roundNames.split("\n").map((line) => line.trim()).filter(Boolean))].map((name): PlacementRound =>
@@ -187,16 +204,7 @@ export function PlacementGo({ screen, accountId, accountName, clerkReady, worksp
   }
 
   return <>
-    <header className="topbar"><div className="topbar-inner">
-      <Link className={styles.brand} href="/"><span className={styles.logo}><Icon name="work" /></span>PlacementGo</Link>
-      {isTracker && signedIn && <nav className={styles.nav} aria-label="Tracker"><Link aria-current={screen === "dashboard" ? "page" : undefined} href="/dashboard"><Icon name="work" /> Applications</Link><Link aria-current={screen === "leaderboard" ? "page" : undefined} href="/leaderboard"><Icon name="trophy" /> Leaderboard</Link><Link href="/placement-kit"><Icon name="notice" /> Placement Kit</Link></nav>}
-      <div className={styles.headerActions}>
-        {screen === "home" && <><Link className="secondary" href="/placement-kit">Placement Kit</Link><Link className="secondary" href="/placement-inbox">Placement Inbox</Link></>}
-        {signedIn && <span id="signed-in-name" className={styles.accountName} title={accountName || "My account"}>{accountName || "My account"}</span>}
-        {isTracker && signedIn && <SignOutButton redirectUrl="/"><button type="button" className="secondary">Sign out</button></SignOutButton>}
-        {screen === "home" && signedIn && <Link className="secondary" href="/dashboard">Dashboard</Link>}
-      </div>
-    </div></header>
+    {screen === "home" && <PlacementIntroFlight />}
 
     {screen === "home" && <HomeScreen signedIn={signedIn} />}
     {screen === "apply" && <main className={styles.flow}>
@@ -206,21 +214,27 @@ export function PlacementGo({ screen, accountId, accountName, clerkReady, worksp
       <section className={styles.card} aria-labelledby="paste-title">
         <h2 id="paste-title"><Icon name="notice" /> Paste placement notice</h2>
         <label>Placement notice<textarea rows={5} maxLength={12000} placeholder="Paste a notice from your placement cell" value={draft.notice} onChange={(event) => updateField("notice", event.target.value)} /></label>
-        <div className={styles.actions}><button type="button" className="primary" onClick={generateDraft}>Generate Draft</button><button type="button" className="secondary" onClick={() => updateField("notice", `Company: Stripe\nRole: Software Engineer Intern\nDeadline: ${dateKey()}\nEligibility: CSE and IT, minimum CGPA 7.0\nHiring process: Online assessment → Technical interview`)}>Fill sample notice</button></div>
+        <div className={styles.actions}><button type="button" className="secondary" onClick={generateDraft}>Fill from Notice</button></div>
         {feedback && <p role="status">{feedback}</p>}
       </section>
       <form className={styles.card} onSubmit={reviewApplication}>
         <h2><Icon name="work" /> Application Details</h2>
         <div className="field-grid">
-          <label>Company name<input required maxLength={100} placeholder="e.g. Stripe" value={draft.company} onChange={(event) => updateField("company", event.target.value)} /></label>
-          <label>Role<input required maxLength={120} placeholder="e.g. Software Engineer Intern" value={draft.role} onChange={(event) => updateField("role", event.target.value)} /></label>
+          <label>Company name<input required maxLength={100} value={draft.company} onChange={(event) => updateField("company", event.target.value)} /></label>
+          <label>Role<input required maxLength={120} value={draft.role} onChange={(event) => updateField("role", event.target.value)} /></label>
           <label>Application deadline<input type="date" value={draft.deadline} onChange={(event) => updateField("deadline", event.target.value)} /></label>
           <label>Status<select value={draft.status} onChange={(event) => updateField("status", event.target.value)}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
-          <label>Eligibility<textarea rows={3} maxLength={1200} value={draft.noticeEligibility} onChange={(event) => updateField("noticeEligibility", event.target.value)} /></label>
-          <label>Hiring process<textarea rows={3} maxLength={1200} value={draft.noticeProcess} onChange={(event) => updateField("noticeProcess", event.target.value)} /></label>
-          <label>Round names, one per line<textarea rows={3} maxLength={1200} value={draft.roundNames} onChange={(event) => updateField("roundNames", event.target.value)} /></label>
         </div>
+        <details className={styles.optionalFields} open={Boolean(draft.noticeEligibility || draft.noticeProcess || draft.roundNames)}>
+          <summary>Eligibility and interview rounds <span>(optional)</span></summary>
+          <div className="field-grid">
+            <label>Eligibility<textarea rows={3} maxLength={1200} value={draft.noticeEligibility} onChange={(event) => updateField("noticeEligibility", event.target.value)} /></label>
+            <label>Hiring process<textarea rows={3} maxLength={1200} value={draft.noticeProcess} onChange={(event) => updateField("noticeProcess", event.target.value)} /></label>
+            <label>Round names, one per line<textarea rows={3} maxLength={1200} value={draft.roundNames} onChange={(event) => updateField("roundNames", event.target.value)} /></label>
+          </div>
+        </details>
         {error && <p className="error" role="alert">{error}</p>}
+
         <div className={styles.actions}><button type="submit" className="primary" disabled={!ready}>Add Application</button></div>
       </form>
       </>}

@@ -5,7 +5,8 @@ import { browserWorkspaceKey, loadWorkspace as fetchWorkspace, saveWorkspace, Wo
 import { sampleApplications } from "./sample-applications";
 import { statuses, activeStatuses, eligibilityOptions, roundOutcomes, fieldNames, profileFields } from "./models";
 import { hasNewPrepCompletion, recordPrepDay } from "../leaderboard/weekly-progress";
-import { dismissMailImport, inboxRequest, notifyMailImports, rememberMailbox, syncPlacementMailbox, todayPlacementImports } from "../placement-inbox/mail-import";
+import { dismissMailImport, inboxRequest, notifyMailImports, syncPlacementMailbox, todayPlacementImports } from "../placement-inbox/mail-import";
+import { inboxPollInterval, reportInboxImport, watchInboxActivity } from "../placement-inbox/inbox-activity";
 import { safePlacementFormUrl } from "../placement-inbox/placement-email";
 import { parsePlacementNotice } from "../notices/parse-placement-notice";
 import { eligibilityCheck } from "../student-profile/eligibility";
@@ -48,6 +49,7 @@ export function initializeTracker(accountId, storage) {
   let applicationView = "all";
   let noticeValues = {};
   let noticeRounds = [];
+  let inboxRefreshPending = false;
 
 
   function renderReminderOption() {
@@ -527,6 +529,7 @@ export function initializeTracker(accountId, storage) {
   });
   listen(get("cancel-profile"), "click", () => profileDialog.close());
   listen(get("close-profile"), "click", () => profileDialog.close());
+  listen(profileDialog, "close", refreshAfterInboxImport);
   listen(profileForm, "submit", async (event) => {
     event.preventDefault();
     const nextProfile = formValues(profileForm, profileFields);
@@ -541,6 +544,7 @@ export function initializeTracker(accountId, storage) {
   });
   listen(dialog, "close", () => {
     cancelResearch();
+    refreshAfterInboxImport();
     const updatedOpener = opener?.dataset.entryId && [...document.querySelectorAll(".company-link")]
       .find((button) => button.dataset.entryId === opener.dataset.entryId);
     (opener?.isConnected ? opener : updatedOpener || get("add-application")).focus();
@@ -622,25 +626,61 @@ export function initializeTracker(accountId, storage) {
     }
   }
 
+  const connectEmail = get("dashboard-connect-email");
+  let mailStatusRequest;
+  let mailboxStatusKnown = false;
+
+  function refreshMailConnection() {
+    if (mailStatusRequest) return mailStatusRequest;
+    mailStatusRequest = inboxRequest("status", undefined, events.signal).then(({ provider, providers }) => {
+      const connected = Boolean(provider || providers?.length);
+      if (!events.signal.aborted) {
+        mailboxStatusKnown = true;
+        connectEmail.hidden = connected;
+        connectEmail.toggleAttribute("data-disconnected", !connected);
+      }
+      return connected;
+    }).catch(() => {
+      if (!events.signal.aborted && !mailboxStatusKnown) connectEmail.hidden = false;
+      return false;
+    }).finally(() => {
+      mailStatusRequest = undefined;
+    });
+    return mailStatusRequest;
+  }
+
   async function syncMailbox() {
-    if (saving || dialog.open) return;
+    if (document.hidden || checkingMailbox || Date.now() - lastMailboxCheck < inboxPollInterval - 1000) return;
+    checkingMailbox = true;
+    lastMailboxCheck = Date.now();
     try {
-      const { provider } = await inboxRequest("status", undefined, events.signal);
-      if (!provider || events.signal.aborted) return;
-      rememberMailbox(accountId);
+      const connected = await refreshMailConnection();
+      if (!connected || saving || dialog.open || profileDialog.open || events.signal.aborted) return;
       const { added } = await syncPlacementMailbox(accountId, storage, events.signal);
       if (added.length && !events.signal.aborted) {
-        await loadWorkspace();
         notifyMailImports(added.length);
       }
     } catch { /* The Inbox shows connection and scan details. Keep the tracker usable. */ }
+    finally { checkingMailbox = false; }
   }
 
+  let checkingMailbox = false;
+  let lastMailboxCheck = 0;
+  function refreshAfterInboxImport() {
+    if (!inboxRefreshPending || dialog.open || profileDialog.open) return;
+    inboxRefreshPending = false;
+    void loadWorkspace();
+  }
+  const stopInboxWatch = watchInboxActivity(accountId, (importsChanged) => {
+    if (!importsChanged) return;
+    inboxRefreshPending = true;
+    refreshAfterInboxImport();
+  });
   void loadWorkspace().then(syncMailbox);
+  const inboxClock = setInterval(syncMailbox, inboxPollInterval);
   listen(window, "storage", (event) => {
     if (storage === "browser" && event.key === browserWorkspaceKey(accountId)) void loadWorkspace();
   });
-  const inboxClock = setInterval(syncMailbox, 120000);
   function refreshDate() {
     if (storageReadable && renderedDay !== dateKey()) {
       render();
@@ -651,6 +691,9 @@ export function initializeTracker(accountId, storage) {
   listen(window, "focus", () => {
     renderNotificationControl();
     refreshDate();
+    void refreshMailConnection();
+    void syncMailbox();
+    if (!saving && !dialog.open && !profileDialog.open) void loadWorkspace();
   });
   const clock = setInterval(refreshDate, 60_000);
 
@@ -659,5 +702,6 @@ export function initializeTracker(accountId, storage) {
     cancelResearch();
     clearInterval(clock);
     clearInterval(inboxClock);
+    stopInboxWatch();
   };
 }

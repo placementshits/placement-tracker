@@ -3,7 +3,7 @@ export function ProfileDialog() {
     <dialog id="profile-dialog" aria-labelledby="profile-title">
         <form id="profile-form">
         <div className="dialog-header">
-          <h2 id="profile-title">My profile</h2>
+          <h2 id="profile-title">Eligibility profile</h2>
           <button type="button" className="icon-button" id="close-profile" aria-label="Close profile">×</button>
         </div>
         <div className="dialog-content">

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",
+    "@fontsource-variable/outfit": "^6.0.0",
     "@nangohq/frontend": "^0.72.10",
     "next": "16.5.3",
     "react": "19.3.1",

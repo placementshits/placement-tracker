@@ -1,0 +1,31 @@
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-size: 1.14rem; font-weight: 760; letter-spacing: -.04em; white-space: nowrap; }
+.mark { display: grid; width: 37px; height: 37px; place-items: center; border-radius: 10px; flex: none; color: var(--primary-text); background: var(--primary-fill); }
+.footer { border-top: 1px solid var(--border); background: radial-gradient(ellipse at 38% 0%, #262522, transparent 70%), #141414; color: var(--feature-ink); }
+.footerInner { width: min(1160px, calc(100% - 64px)); margin-inline: auto; padding-top: clamp(30px, 5vw, 58px); }
+.footerGrid { display: grid; grid-template-columns: minmax(0, 1.45fr) repeat(4, minmax(0, 1fr)); gap: 26px; }
+.footer .brand { color: var(--feature-ink); }
+.footer .mark { background: var(--feature-action); color: var(--feature-action-ink); }
+.brand:is(:focus-visible, :active) .mark { background: #e9d4ab; }
+@media (hover: hover) {
+  .brand:hover .mark { background: #e9d4ab; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mark { transition: background-color .18s ease, transform .18s ease; }
+  .brand:focus-visible .mark { transform: translateY(-2px); }
+  .brand:active .mark { transform: scale(.94); }
+  @media (hover: hover) {
+    .brand:hover .mark { transform: translateY(-2px); }
+  }
+}
+.footer nav h2 { font-size: .78rem; letter-spacing: .055em; text-transform: uppercase; color: var(--feature-muted); }
+.footer ul { list-style: none; margin: 13px 0 0; padding: 0; display: grid; gap: 10px; }
+.footer a { text-decoration: none; }
+.footer nav a, .footerBottom a { color: var(--feature-ink); font-size: .9rem; overflow-wrap: anywhere; }
+.footer a:hover { color: #e9d4ab; }
+.footer a:focus-visible { outline-color: var(--feature-ink); }
+.footerBottom { border-top: 1px solid var(--feature-border); margin-top: 32px; padding-block: 18px 22px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--feature-muted); font-size: .82rem; }
+@media (max-width: 840px) {
+  .footerInner { width: calc(100% - 32px); }
+  .footerGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+  .footerIntro { grid-column: 1 / -1; }
+}

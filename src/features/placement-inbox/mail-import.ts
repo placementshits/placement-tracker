@@ -2,6 +2,7 @@ import type { Application } from "@/features/applications/models";
 import { dateKey } from "@/lib/dates";
 import { addApplicationsToWorkspace, type WorkspaceStorage } from "@/lib/workspace-storage";
 import { safePlacementFormUrl, type MailProvider, type PlacementEmail } from "./placement-email";
+import { reportInboxImport } from "./inbox-activity";
 
 export async function inboxRequest<T>(action: string, provider?: MailProvider, signal?: AbortSignal): Promise<T> {
   const params = new URLSearchParams({ action, ...(provider && { provider }) });
@@ -52,16 +53,6 @@ export function dismissMailImport(accountId: string, id: string) {
   } catch { /* The tracker remains usable if the browser disallows local storage. */ }
 }
 
-export function rememberMailbox(accountId: string) {
-  try { localStorage.setItem("campustrack.placement-inbox.connected." + accountId, "1"); }
-  catch { /* The active provider still controls the preview. */ }
-}
-
-export function hasConnectedMailbox(accountId: string) {
-  try { return localStorage.getItem("campustrack.placement-inbox.connected." + accountId) === "1"; }
-  catch { return false; }
-}
-
 export async function syncPlacementMailbox(accountId: string, storage: WorkspaceStorage, signal?: AbortSignal) {
   const { notices, warnings = [] } = await inboxRequest<{ notices: PlacementEmail[]; warnings?: string[] }>("scan", undefined, signal);
   const dismissed = new Set(dismissedImports(accountId));
@@ -70,6 +61,7 @@ export async function syncPlacementMailbox(accountId: string, storage: Workspace
   const importedAt = new Date().toISOString();
   const result = await addApplicationsToWorkspace(accountId, candidates.filter(ready)
     .map((notice) => placementEmailApplication(notice, importedAt)), storage, signal);
+  if (result.added.length) reportInboxImport(accountId);
   return { ...result, incomplete: candidates.filter((notice) => !ready(notice)), warnings };
 }
 
