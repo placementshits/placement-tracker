@@ -44,7 +44,8 @@
 }
 .featureLink h3 { font-size: 1.08rem; }
 .featureLink p { margin-top: 4px; font-size: .85rem; line-height: 1.45; }
-.featureArrow { margin-inline-start: auto; color: var(--muted); }
+.featureLink > div { min-width: 0; overflow-wrap: anywhere; }
+.featureArrow { flex: none; margin-inline-start: auto; color: var(--muted); }
 .featureLink:is(:focus-visible, :active) .iconTile {
   color: #f1dfba;
   background: #403629;
@@ -143,7 +144,20 @@
   .hero h1 { max-width: 16ch; margin-inline: auto; text-align: center; }
   .heroCopy .actions { justify-content: center; }
   .heroCopy .small { margin-inline: auto; text-align: center; }
-  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .featureLink {
+    --feature-padding: clamp(10px, 3vw, 18px);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: var(--feature-padding);
+  }
+  .featureLink h3 { font-size: 1rem; }
+  .featureLink .featureArrow {
+    position: absolute;
+    inset-block-start: var(--feature-padding);
+    inset-inline-end: var(--feature-padding);
+  }
   .actions {
     display: grid;
     width: min(100%, 15rem);
