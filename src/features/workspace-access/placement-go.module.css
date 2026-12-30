@@ -165,3 +165,10 @@
   }
   .actions a, .actions button { justify-content: center; white-space: normal; }
 }
+@media (max-width: 450px) {
+  .flow input, .flow select, .flow textarea { font-size: 1rem; }
+  .flow :global(.button-row) > button { flex: 1 1 9rem; min-height: 44px; white-space: normal; }
+  .saveBar { position: static; padding: 12px; }
+  .saveBar .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .saveBar button { min-height: 44px; }
+}

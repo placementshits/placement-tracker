@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="en">
     <body>
       <div className="page-shell">{clerkReady ? <ClerkProvider signInUrl="/login"
-        signInForceRedirectUrl="/apply" signUpForceRedirectUrl="/apply" appearance={{ variables: {
+        signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/dashboard" appearance={{ variables: {
           colorBackground: "var(--surface)",
           colorForeground: "var(--ink)",
           colorPrimary: "var(--primary-fill)",

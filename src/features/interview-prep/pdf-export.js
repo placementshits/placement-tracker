@@ -1,3 +1,5 @@
+import { addPdfStudyGuide } from "./prep-study-guide";
+
 const prepPdfWidth = 595;
 const prepPdfHeight = 842;
 
@@ -101,10 +103,10 @@ function drawPrepPages(prep) {
   startPage(true);
   for (const [heading, bullets] of prep.rows) {
     context.font = normal;
-    const lines = bullets.flatMap(({ text: value, refs }) => {
+    const lines = bullets.flatMap(({ text: value, refs, url }) => {
       const suffix = refs.length ? " [" + refs.join(", ") + "]" : "";
       return wrapPrepText(context, value + suffix, right - column - 32)
-        .map((line, index) => ({ line, first: index === 0 }));
+        .map((line, index) => ({ line, first: index === 0, url }));
     });
     let index = 0;
     while (index < lines.length) {
@@ -116,10 +118,11 @@ function drawPrepPages(prep) {
       rule(y);
       text(heading, margin + 10, y + 7, bold);
       if (index) text("(continued)", margin + 10, y + 19, small, "#505b73");
-      for (const [offset, { line, first }] of lines.slice(index, index + count).entries()) {
+      for (const [offset, { line, first, url }] of lines.slice(index, index + count).entries()) {
         const top = y + 7 + offset * leading;
         if (first) text("•", column + 10, top, normal, "#3548bd");
-        text(line, column + 23, top, normal);
+        text(line, column + 23, top, normal, url ? "#263caa" : undefined);
+        if (url) page.links.push({ url, x: column + 23, y: top, width: context.measureText(line).width, height: leading });
       }
       y += height;
       index += count;
@@ -221,7 +224,7 @@ export async function downloadPrepPdf(button, prep, reportError) {
   if (!prep.company || !prep.role) return;
   button.disabled = true;
   try {
-    const file = await createPrepPdf(prep);
+    const file = await createPrepPdf(addPdfStudyGuide(prep));
     const link = document.createElement("a");
     const name = (prep.company + "-" + prep.role).normalize("NFKD").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 90);
     const url = URL.createObjectURL(file);

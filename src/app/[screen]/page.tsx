@@ -6,6 +6,6 @@ export default async function ScreenPage({ params }: { params: Promise<{ screen:
   const { screen } = await params;
   if (screen !== "apply" && screen !== "dashboard" && screen !== "leaderboard") notFound();
   const access = await pageAccount();
-  if ((screen === "dashboard" || screen === "leaderboard") && !access.accountId) redirect("/apply");
+  if ((screen === "dashboard" || screen === "leaderboard") && !access.accountId) redirect("/login");
   return <PlacementGo screen={screen} {...access} />;
 }

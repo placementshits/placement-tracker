@@ -40,8 +40,10 @@ export function buildPrepDocument(details, plan, prep) {
     ["Assessment", [...sourced("assessment"), ...sourced("previous_questions", "Past question")]],
     ["Eligibility", details.noticeEligibility?.split("\n").filter(Boolean).map((line) => plain("From notice · " + line)) ?? []],
     ["Study today", sourced("today")],
+    ["JD priorities", sourced("jd_topics")],
     ["DSA topics", sourced("dsa")],
     ["Core subjects", sourced("core")],
+    ["Networking", sourced("networking")],
     ["Projects", sourced("projects")],
     ["My topics", prep?.topics?.split("\n").map((text) => text.trim()).filter(Boolean).map(plain) ?? []],
   ];
@@ -54,7 +56,10 @@ export function buildPrepDocument(details, plan, prep) {
   });
   const manual = Array.from(manualChecklist, ([text, done]) => plain((done ? "Done · " : "To do · ") + text));
   rows.push(["Checklist", [...manual, ...researchedChecklist]]);
-  return { company: details.company, role: details.role, checkedAt: plan?.checkedAt, rows: rows.filter(([, bullets]) => bullets.length), sources };
+  return {
+    company: details.company, role: details.role, checkedAt: plan?.checkedAt,
+    rows: rows.filter(([, bullets]) => bullets.length), sources, jdTopics: plan?.jdTopics ?? [],
+  };
 }
 
 export function concisePrepPointer(text) {

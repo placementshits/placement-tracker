@@ -47,7 +47,7 @@ export default function PrivacyPolicy() {
 
         <section id="prep">
           <h2>AI interview prep</h2>
-          <p>When you generate interview prep, PlacementGo sends the selected company and role to Groq, together with any deadline, interview date, eligibility, and hiring-process details included in the request. Use the prep fields for hiring information and leave out confidential text. Saved plans stay with the application. Downloaded PDFs are copies on the device where you save them.</p>
+          <p>When you generate interview prep, PlacementGo sends the selected company, role, optional job description, and relevant hiring details to Groq. PlacementGo uses extracted job-description skills to guide web research. Use the prep fields for public hiring information. Saved job descriptions and plans stay with the application. Downloaded PDFs are copies on the device where you save them.</p>
         </section>
 
         <section id="leaderboard">

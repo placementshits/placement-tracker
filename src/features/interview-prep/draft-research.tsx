@@ -12,6 +12,7 @@ export interface DraftResearchDetails {
   noticeEligibility: string;
   noticeProcess: string;
   interviewDate: string;
+  jobDescription?: string;
 }
 
 type PrepRow = [string, { text: string; refs: number[] }[]];
@@ -37,7 +38,8 @@ export function DraftResearch({ details, className, plan, pending, disabled, onP
     const controller = new AbortController();
     request.current = controller;
     onPendingChange(true);
-    setMessage("Searching employer guidance and dated candidate reports…");
+    setMessage(details.jobDescription ? "Matching the job description to interview reports and study resources…" :
+      "Searching employer guidance and dated candidate reports…");
     try {
       const response = await fetch("/api/research", {
         method: "POST",
@@ -63,7 +65,9 @@ export function DraftResearch({ details, className, plan, pending, disabled, onP
 
   return <section className={className} aria-labelledby="draft-prep-title">
     <h2 id="draft-prep-title">Interview prep</h2>
-    <p className="field-hint">Generate a plan for {details.company}, or save the application without a plan.</p>
+    <p className="field-hint">{details.jobDescription
+      ? "Generate a study plan from this job description and company interview research."
+      : `Generate a plan for ${details.company}. Add a job description for a more targeted plan.`}</p>
     <div className="button-row">
       <button type="button" className="primary" disabled={disabled || pending || !details.company.trim() || !details.role.trim()} onClick={generatePrep}>
         {pending ? "Searching…" : report ? "Regenerate interview prep" : "Generate interview prep"}

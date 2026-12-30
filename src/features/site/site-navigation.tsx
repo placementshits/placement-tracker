@@ -41,6 +41,8 @@ function Navigation({ accountId, accountName }: {
         {label}
       </Link>)}
       <InboxNavLink count={inboxCount} current={inboxCurrent} introTarget={home && !closeMenu} onClick={closeMenu} />
+      {!accountId && <Link href="/login" onClick={closeMenu}
+        aria-current={pathname.startsWith("/login") ? "page" : undefined}>Sign in</Link>}
     </>;
   }
 

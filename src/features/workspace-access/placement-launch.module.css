@@ -54,13 +54,12 @@
   content: "";
 }
 
-.launch {
+.introOverlay {
   display: none;
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 100;
   overflow: hidden;
-  pointer-events: none;
   background: radial-gradient(ellipse at 50% 60%, #302b23, transparent 65%), #171615;
 }
 .flight {
@@ -235,21 +234,16 @@
   from { transform: rotate(-16deg) scale(.22); opacity: .72; }
   to { transform: rotate(-16deg) scale(1.55); opacity: 0; }
 }
-@keyframes reveal {
-  0%, 73% { opacity: 1; }
-  100% { opacity: 0; visibility: hidden; }
-}
+@keyframes dismiss-intro { to { visibility: hidden; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  .launch {
+  .introOverlay {
     display: block;
-    animation: reveal 2.5s ease-in-out both;
+    animation: dismiss-intro 8s step-end both;
   }
-  .launch:has(~ :focus-within) { display: none; }
 }
 
 @media (max-width: 760px) {
-  .stage { top: clamp(170px, 34svh, 270px); }
   .trail, .trail > span:not(.track) { width: 18px; }
   .trail > span:not(.track) { height: 18px; border-radius: 5px; }
   .trail svg { width: 11px; height: 11px; }

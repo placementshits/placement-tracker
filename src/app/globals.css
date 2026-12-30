@@ -221,6 +221,9 @@ textarea { resize: vertical; }
   .dialog-header, .dialog-content, .dialog-footer { padding-inline: 13px; }
   .field-grid { grid-template-columns: minmax(0, 1fr); }
   .dialog-footer { flex-wrap: wrap; }
+  .prep-table, .prep-table tbody, .prep-table tr, .prep-table th, .prep-table td { display: block; }
+  .prep-table th:first-child { width: auto; padding-bottom: 3px; }
+  .prep-table td { border-top: 0; padding-top: 3px; }
 }
 
 a.primary, a.secondary { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }

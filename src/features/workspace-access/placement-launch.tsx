@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { InboxIcon } from "@/features/placement-inbox/inbox-nav";
 import { PlacementIcon, type PlacementIconName } from "./placement-icons";
 import styles from "./placement-launch.module.css";
@@ -67,19 +67,17 @@ function Backpack({ onStage }: { onStage?: boolean }) {
   </span>;
 }
 
-export function PlacementLaunch() {
-  return <div className={styles.launch} aria-hidden="true">
-    <div className={styles.stage}>
-      <div className={styles.orbit} />
-      <div className={styles.burst} />
-      <Backpack onStage />
-      {destinations.map(({ target, icon }) => <span
-        key={target}
-        className={styles.launchTile}
-        data-intro-from={target}
-        data-icon={target}
-      ><LaunchIcon icon={icon} /></span>)}
-    </div>
+function PlacementLaunch() {
+  return <div className={styles.stage} aria-hidden="true">
+    <div className={styles.orbit} />
+    <div className={styles.burst} />
+    <Backpack onStage />
+    {destinations.map(({ target, icon }) => <span
+      key={target}
+      className={styles.launchTile}
+      data-intro-from={target}
+      data-icon={target}
+    ><LaunchIcon icon={icon} /></span>)}
   </div>;
 }
 
@@ -93,11 +91,42 @@ function visibleTarget(selector: string) {
 
 export function PlacementIntroFlight() {
   const layer = useRef<HTMLDivElement>(null);
+  const [finished, setFinished] = useState(false);
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (motion.matches) return;
+    if (motion.matches || window.scrollY > 24) {
+      setFinished(true);
+      return;
+    }
     const animations: Animation[] = [];
+    const page = document.documentElement;
+    const previousOverflow = page.style.overflow;
+    const content = [...document.querySelectorAll<HTMLElement>(".page-shell > header, .page-shell > main, body footer")]
+      .filter(element => !element.inert);
+    page.style.overflow = "hidden";
+    content.forEach(element => { element.inert = true; });
+    let pageLoaded = document.readyState === "complete";
+    let animationFinished = false;
+    let locked = true;
+
+    function unlock() {
+      if (!locked) return;
+      locked = false;
+      page.style.overflow = previousOverflow;
+      content.forEach(element => { element.inert = false; });
+    }
+
+    function reveal() {
+      cancel();
+      unlock();
+      setFinished(true);
+    }
+
+    function onPageLoad() {
+      pageLoaded = true;
+      if (animationFinished) reveal();
+    }
 
     function fly(target: string, delay: number, duration: number) {
       const source = visibleTarget('[data-intro-from="' + target + '"]');
@@ -138,29 +167,42 @@ export function PlacementIntroFlight() {
       destinations.forEach(({ target }, index) => fly(target, index * 65, 690));
       fly("brand", 145, 850);
     }, 1270);
+    const revealTimer = window.setTimeout(() => {
+      animationFinished = true;
+      if (pageLoaded) reveal();
+    }, 2500);
+    const fallbackTimer = window.setTimeout(reveal, 8000);
+    window.addEventListener("load", onPageLoad, { once: true });
 
     function cancel() {
       window.clearTimeout(timer);
+      window.clearTimeout(revealTimer);
+      window.clearTimeout(fallbackTimer);
       animations.forEach(animation => animation.cancel());
     }
 
     function respectMotionPreference() {
-      if (motion.matches) cancel();
+      if (motion.matches) reveal();
     }
 
     motion.addEventListener("change", respectMotionPreference);
     return () => {
       motion.removeEventListener("change", respectMotionPreference);
+      window.removeEventListener("load", onPageLoad);
       cancel();
+      unlock();
     };
   }, []);
 
-  return <div ref={layer} aria-hidden="true">
+  if (finished) return null;
+  return <div ref={layer} className={styles.introOverlay} role="status" aria-label="Loading PlacementGo">
+    <PlacementLaunch />
     {destinations.map(({ target, icon }) => <span
       key={target}
       className={styles.flight}
       data-intro-flight={target}
+      aria-hidden="true"
     ><span className={styles.launchTile} data-icon={target}><LaunchIcon icon={icon} /></span></span>)}
-    <span className={styles.flight} data-intro-flight="brand"><Backpack /></span>
+    <span className={styles.flight} data-intro-flight="brand" aria-hidden="true"><Backpack /></span>
   </div>;
 }

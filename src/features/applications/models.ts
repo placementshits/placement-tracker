@@ -3,11 +3,12 @@ export const activeStatuses = ["Applied", "Assessment", "Interview"] as const;
 export const eligibilityOptions = ["Check requirements", "Eligible", "Not eligible"] as const;
 export const roundOutcomes = ["Planned", "Scheduled", "Awaiting result", "Passed", "Failed", "Skipped"] as const;
 export const profileFields = ["cgpa", "branch", "year", "activeBacklogs"] as const;
+export const jobDescriptionLimit = 4000;
 
 export const fieldNames = [
   "company", "role", "status", "source", "deadline", "nextAction", "actionDate",
   "eligibility", "cgpa", "branches", "backlogs", "acceptedBranches", "acceptedYears", "maxBacklogs",
-  "noticeEligibility", "noticeProcess", "placementFormUrl",
+  "noticeEligibility", "noticeProcess", "placementFormUrl", "jobDescription",
 ] as const;
 
 export type StudentProfile = Partial<Record<(typeof profileFields)[number], string>>;
@@ -30,6 +31,7 @@ export interface InterviewPrep {
 export interface ResearchPlan {
   checkedAt: string;
   context: string;
+  jdTopics?: string[];
   items: {
     category: string;
     evidence: "official" | "candidate_report" | "recommendation" | "unconfirmed";

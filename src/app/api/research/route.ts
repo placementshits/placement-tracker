@@ -1,11 +1,13 @@
 import { getResearch, ResearchProviderError } from "@/features/interview-prep/research-provider";
+import { jobDescriptionLimit } from "@/features/applications/models";
 import { workspaceAccountId } from "@/lib/account-access";
 import { trackerOrigin } from "@/lib/storage-mode";
 
 const fieldLimits = {
   company: 100, role: 120, deadline: 10, noticeEligibility: 1200, noticeProcess: 1200, interviewDate: 10,
+  jobDescription: jobDescriptionLimit,
 };
-const maximumRequestBytes = 12000;
+const maximumRequestBytes = 42000;
 const researchWindowMs = 10 * 60 * 1000;
 const accountRequests = new Map<string, number>();
 let windowEndsAt = 0;

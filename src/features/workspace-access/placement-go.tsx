@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { SignIn } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ClipboardEvent, type FormEvent } from "react";
 import { ApplicationDialog } from "@/features/applications/application-dialog";
 import { Dashboard } from "@/features/applications/dashboard";
-import { statuses, type Application, type PlacementRound, type ResearchPlan } from "@/features/applications/models";
+import { jobDescriptionLimit, statuses, type Application, type PlacementRound, type ResearchPlan } from "@/features/applications/models";
 import { TrackerRuntime } from "@/features/applications/tracker-runtime";
 import { DraftResearch, type DraftResearchDetails } from "@/features/interview-prep/draft-research";
 import { Leaderboard } from "@/features/leaderboard/leaderboard";
@@ -14,7 +14,7 @@ import { parsePlacementNotice } from "@/features/notices/parse-placement-notice"
 import { ProfileDialog } from "@/features/student-profile/profile-dialog";
 import { InboxIcon } from "@/features/placement-inbox/inbox-nav";
 import { addApplicationToWorkspace, WorkspaceError } from "@/lib/workspace-storage";
-import { PlacementIntroFlight, PlacementLaunch, PlacementTrail } from "./placement-launch";
+import { PlacementIntroFlight, PlacementTrail } from "./placement-launch";
 import { PlacementIcon as Icon, type PlacementIconName } from "./placement-icons";
 import { PlacementPreview } from "./placement-preview";
 import styles from "./placement-go.module.css";
@@ -22,10 +22,12 @@ import styles from "./placement-go.module.css";
 type Screen = "home" | "apply" | "login" | "dashboard" | "leaderboard";
 
 const draftKey = "placement-tracker.campus-draft.v1";
+const noticeFields = ["company", "role", "deadline", "noticeEligibility", "noticeProcess", "roundNames"] as const;
 const emptyDraft = {
-  id: "", notice: "", company: "", role: "", deadline: "", noticeEligibility: "",
+  id: "", notice: "", company: "", role: "", deadline: "", noticeEligibility: "", jobDescription: "",
   noticeProcess: "", roundNames: "", status: "Saved" as Application["status"], rounds: [] as PlacementRound[],
   review: false, research: null as ResearchPlan | null, owner: "",
+  autofilled: {} as Partial<Record<(typeof noticeFields)[number], string>>,
 };
 type Draft = typeof emptyDraft;
 
@@ -38,14 +40,13 @@ function HomeScreen({ signedIn }: { signedIn: boolean }) {
         <span><Icon name="rounds" /></span>
         <span><Icon name="trophy" /></span>
       </PlacementTrail>
-      <PlacementLaunch />
       <div className={styles.heroCopy}>
         <h1>Stay on top of campus placements.</h1>
         <div className={styles.actions}>
           <Link className="primary" href={signedIn ? "/dashboard" : "/apply"}><Icon name="work" />{signedIn ? "Open Dashboard" : "Start Tracking"}</Link>
           <Link className="secondary" href="/placement-kit">Explore Placement Kit</Link>
         </div>
-        {!signedIn && <p className={styles.small}>Start with a draft. Sign in when you’re ready to add it.</p>}
+        {!signedIn && <p className={styles.small}>Already have an account? <Link href="/login">Sign in</Link></p>}
       </div>
       <PlacementPreview />
     </section>
@@ -88,10 +89,11 @@ function Feature({ icon, title, href, description, id }: {
   </article>;
 }
 
-export function PlacementGo({ screen, accountId, clerkReady }: {
+export function PlacementGo({ screen, accountId, clerkReady, loginReturn = "/dashboard" }: {
   screen: Screen;
   accountId: string | null;
   clerkReady: boolean;
+  loginReturn?: "/apply" | "/dashboard";
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -116,7 +118,6 @@ export function PlacementGo({ screen, accountId, clerkReady }: {
       } else {
         setDraft(pending);
       }
-      if (screen === "login" && (accountId || !pending.id || !pending.company || !pending.role)) router.replace("/apply");
     } catch {
       setError("This browser could not recover your draft from this tab.");
     } finally { setReady(true); }
@@ -136,21 +137,32 @@ export function PlacementGo({ screen, accountId, clerkReady }: {
     updateDraft({ ...draft, [name]: value });
   }
 
-  function generateDraft() {
-    if (!draft.notice.trim()) { setFeedback("Paste a placement notice first."); return; }
-    const parsed = parsePlacementNotice(draft.notice);
-    const processRounds = parsed.noticeProcess.split("\n").flatMap((line) =>
-      line.replace(/^[^:]+:\s*/, "").split(/\s*(?:→|->|;)\s*/)).map((name) => name.trim()).filter(Boolean);
-    const roundNames = [...new Set([...processRounds, ...parsed.rounds.map(({ name }) => name)])].join("\n");
-    updateDraft({
-      ...draft,
-      company: draft.company || parsed.company, role: draft.role || parsed.role,
-      deadline: draft.deadline || parsed.deadline, noticeEligibility: draft.noticeEligibility || parsed.noticeEligibility,
-      noticeProcess: draft.noticeProcess || parsed.noticeProcess,
-      roundNames: draft.roundNames || roundNames, rounds: parsed.rounds,
-    });
-    const hasFields = Boolean(parsed.company || parsed.role || parsed.deadline || parsed.noticeEligibility || parsed.noticeProcess || parsed.rounds.length);
-    setFeedback(hasFields ? "Draft generated. Review the fields below before adding." : "No labeled fields were found. Enter the details below.");
+  function generateDraft(notice: string) {
+    if (!notice.trim()) { setFeedback("Paste a placement notice first."); return; }
+    const { rounds: parsedRounds, ...parsed } = parsePlacementNotice(notice);
+    const values = { ...parsed, roundNames: parsedRounds.map(({ name }) => name).join("\n") };
+    const hasFields = noticeFields.some((field) => Boolean(values[field]));
+    const next = { ...draft, notice, autofilled: { ...draft.autofilled } };
+    if (hasFields) {
+      for (const field of noticeFields) {
+        if (draft[field] && draft[field] !== draft.autofilled[field]) continue;
+        next[field] = values[field];
+        next.autofilled[field] = values[field];
+        if (field === "roundNames") next.rounds = parsedRounds;
+      }
+    }
+    updateDraft(next);
+    setFeedback(hasFields ? "Draft filled. Review the details before adding." : "No placement details found. Enter the details below.");
+  }
+
+  function pasteNotice(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const pasted = event.clipboardData.getData("text/plain");
+    if (!pasted) return;
+    const { value, selectionStart, selectionEnd, maxLength } = event.currentTarget;
+    const remaining = maxLength - value.length + selectionEnd - selectionStart;
+    if (remaining <= 0) return;
+    event.preventDefault();
+    generateDraft(value.slice(0, selectionStart) + pasted.slice(0, remaining) + value.slice(selectionEnd));
   }
 
   const rounds = [...new Set(draft.roundNames.split("\n").map((line) => line.trim()).filter(Boolean))].map((name): PlacementRound =>
@@ -160,6 +172,7 @@ export function PlacementGo({ screen, accountId, clerkReady }: {
   const details: DraftResearchDetails = {
     company: draft.company.trim(), role: draft.role.trim(), deadline: draft.deadline,
     noticeEligibility: draft.noticeEligibility.trim(), noticeProcess: draft.noticeProcess.trim(), interviewDate,
+    ...(draft.jobDescription.trim() && { jobDescription: draft.jobDescription.trim() }),
   };
   const research = draft.research?.context === JSON.stringify(details) ? draft.research : null;
 
@@ -175,7 +188,7 @@ export function PlacementGo({ screen, accountId, clerkReady }: {
     try {
       sessionStorage.setItem(draftKey, JSON.stringify(pending));
       setDraft(pending);
-      if (!accountId) router.push("/login");
+      if (!accountId) router.push("/login?next=apply");
     } catch {
       setError("Your draft could not be retained. Allow browser storage and try again.");
     }
@@ -185,9 +198,9 @@ export function PlacementGo({ screen, accountId, clerkReady }: {
     if (!accountId || !reviewing || saving || researchPending) return;
     setError("");
     setSaving(true);
-    const { company, role, deadline, noticeEligibility, noticeProcess } = details;
+    const { company, role, deadline, noticeEligibility, noticeProcess, jobDescription } = details;
     const entry: Application = {
-      id: draft.id, company, role, deadline, noticeEligibility, noticeProcess, status: draft.status, source: "Campus",
+      id: draft.id, company, role, deadline, noticeEligibility, noticeProcess, jobDescription, status: draft.status, source: "Campus",
       eligibility: "Check requirements", rounds, research,
     };
     try {
@@ -196,7 +209,7 @@ export function PlacementGo({ screen, accountId, clerkReady }: {
       setDraft(emptyDraft);
       router.replace("/dashboard");
     } catch (cause) {
-      if (cause instanceof WorkspaceError && cause.status === 401) { window.location.assign("/login"); return; }
+      if (cause instanceof WorkspaceError && cause.status === 401) { window.location.assign("/login?next=apply"); return; }
       setError(cause instanceof WorkspaceError ? cause.message : "Your changes couldn’t be saved. Your draft is still here.");
     } finally { setSaving(false); }
   }
@@ -211,8 +224,8 @@ export function PlacementGo({ screen, accountId, clerkReady }: {
       {!reviewing && <>
       <section className={styles.card} aria-labelledby="paste-title">
         <h2 id="paste-title"><Icon name="notice" /> Paste placement notice</h2>
-        <label>Placement notice<textarea rows={5} maxLength={12000} placeholder="Paste a notice from your placement cell" value={draft.notice} onChange={(event) => updateField("notice", event.target.value)} /></label>
-        <div className={styles.actions}><button type="button" className="secondary" onClick={generateDraft}>Fill from Notice</button></div>
+        <label>Placement notice<textarea rows={5} maxLength={12000} placeholder="Paste a notice from your placement cell" value={draft.notice} onPaste={pasteNotice} onChange={(event) => updateField("notice", event.target.value)} /></label>
+        <div className={styles.actions}><button type="button" className="secondary" onClick={() => generateDraft(draft.notice)}>Fill from Notice</button></div>
         {feedback && <p role="status">{feedback}</p>}
       </section>
       <form className={styles.card} onSubmit={reviewApplication}>
@@ -223,6 +236,9 @@ export function PlacementGo({ screen, accountId, clerkReady }: {
           <label>Application deadline<input type="date" value={draft.deadline} onChange={(event) => updateField("deadline", event.target.value)} /></label>
           <label>Status<select value={draft.status} onChange={(event) => updateField("status", event.target.value)}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
         </div>
+        <label>Job description (optional)<textarea rows={4} maxLength={jobDescriptionLimit}
+          placeholder="Paste the role requirements to tailor interview prep" value={draft.jobDescription}
+          onChange={(event) => updateField("jobDescription", event.target.value)} /></label>
         <details className={styles.optionalFields} open={Boolean(draft.noticeEligibility || draft.noticeProcess || draft.roundNames)}>
           <summary>Eligibility and interview rounds <span>(optional)</span></summary>
           <div className="field-grid">
@@ -256,15 +272,14 @@ export function PlacementGo({ screen, accountId, clerkReady }: {
       </>}
     </main>}
 
-    {screen === "login" && (!ready || !draft.id) && <main><p role="status">{error || "Opening your draft…"}</p></main>}
-    {screen === "login" && ready && Boolean(draft.id) && <main className={styles.signIn}>
-      <Link className={styles.back} href="/apply">← Back to draft</Link>
+    {screen === "login" && <main className={styles.signIn}>
+      <Link className={styles.back} href={loginReturn === "/apply" ? "/apply" : "/"}>← {loginReturn === "/apply" ? "Back to draft" : "Back to home"}</Link>
       <section aria-label="Sign in">
         {clerkReady ? (
           <SignIn routing="path" path="/login" withSignUp oauthFlow="redirect"
-            forceRedirectUrl="/apply" signUpForceRedirectUrl="/apply"
+            forceRedirectUrl={loginReturn} signUpForceRedirectUrl={loginReturn}
             appearance={{ elements: { rootBox: styles.clerkRoot, cardBox: styles.clerkRoot, headerTitle: styles.clerkTitle } }} />
-        ) : <p>Connect Clerk to enable Google sign-in. Your draft is still here.</p>}
+        ) : <p>Sign-in is unavailable. Try again later.</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </section>
     </main>}

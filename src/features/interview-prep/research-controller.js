@@ -9,7 +9,9 @@ export function createResearchController({ form, prepItems, addPrepItem }) {
   let exampleResearch = null;
 
   function researchDetails() {
-    return { ...formValues(form, researchFields), interviewDate: get("prep-date").value };
+    const jobDescription = form.elements.namedItem("jobDescription").value.trim();
+    return { ...formValues(form, researchFields), interviewDate: get("prep-date").value,
+      ...(jobDescription && { jobDescription }) };
   }
 
   function researchForApplication() {
@@ -125,7 +127,8 @@ export function createResearchController({ form, prepItems, addPrepItem }) {
     researchRequest = request;
     exampleResearch = null;
     researchButton.disabled = true;
-    showResearch(null, "Searching official recruitment pages and dated candidate reports…");
+    showResearch(null, details.jobDescription ? "Matching the job description to interview reports and study resources…" :
+      "Searching official recruitment pages and dated candidate reports…");
     try {
       const response = await fetch("/api/research", {
         method: "POST",
@@ -160,7 +163,7 @@ export function createResearchController({ form, prepItems, addPrepItem }) {
     const topicField = get("prep-topics");
     const lines = new Set(topicField.value.split("\n").filter(Boolean));
     for (const { category, text } of recommendations) {
-      if (["dsa", "core"].includes(category) && [...lines, text].join("\n").length <= topicField.maxLength) lines.add(text);
+      if (["dsa", "core", "networking", "jd_topics"].includes(category) && [...lines, text].join("\n").length <= topicField.maxLength) lines.add(text);
       if (category === "checklist" && ![...prepItems.children].some((item) => item.dataset.prepText === text)) addPrepItem({ text });
     }
     topicField.value = [...lines].join("\n");
@@ -196,7 +199,7 @@ export function createResearchController({ form, prepItems, addPrepItem }) {
 
   function syncResearchInput(target) {
     if (["company", "role"].includes(target.name) || target.id === "placement-notice-text") updatePrepPdfButton();
-    if (!exampleResearch && currentResearch && !researchRequest && (researchFields.includes(target.name) ||
+    if (!exampleResearch && currentResearch && !researchRequest && (researchFields.includes(target.name) || target.name === "jobDescription" ||
       ["prep-date", "placement-notice-text"].includes(target.id) || target.dataset.field)) showSavedResearch();
   }
 

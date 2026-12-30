@@ -38,7 +38,7 @@ Set `GROQ_API_KEY` in `.env` and restart Next.js to enable live Groq web search.
 
 Select **Generate interview prep** on the review screen. Source links appear below the prep table. **Save to Dashboard** keeps the plan with the application, and **Prep PDF** is available on its dashboard row.
 
-Only the application fields used to tailor the plan are sent to Groq. The raw notice and Clerk account information are excluded. The research endpoint has per-account and shared limits within each server process.
+Paste an optional public job description for role-specific recommendations. Groq extracts study topics from it before searching for candidate reports and learning resources. Raw placement notices and Clerk account information are excluded. The research endpoint has per-account and shared limits within each server process.
 
 ## Leaderboard
 

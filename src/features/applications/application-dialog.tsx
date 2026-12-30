@@ -1,3 +1,5 @@
+import { jobDescriptionLimit } from "./models";
+
 export function ApplicationDialog() {
   return (
     <dialog id="application-dialog" aria-labelledby="dialog-title">
@@ -25,6 +27,8 @@ export function ApplicationDialog() {
           </fieldset>
           <fieldset className="research-section">
             <legend>Research a prep plan</legend>
+            <label>Job description (optional)<textarea name="jobDescription" rows={4} maxLength={jobDescriptionLimit}
+              placeholder="Paste the role requirements to tailor interview prep" /></label>
             <div className="research-actions">
               <button type="button" className="secondary" id="run-research">Search the web for a prep plan</button>
               <button type="button" className="secondary" id="research-example">View sourced example</button>
