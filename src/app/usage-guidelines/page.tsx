@@ -16,7 +16,7 @@ export default function UsageGuidelines() {
       </section>
       <section className={styles.card}>
         <h2>Keep leaderboard activity accurate</h2>
-        <p>Mark an application as applied after you submit it. Use a display name you’re comfortable showing if you join the prep leaderboard preview.</p>
+        <p>Mark an application as applied after you submit it. Other signed-in students can see the company names and counts on your leaderboard profile.</p>
         <Link className={styles.textLink} href="/data-and-privacy">Privacy Policy</Link>
       </section>
   </main>;

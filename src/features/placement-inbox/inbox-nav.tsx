@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { useEffect, useState, type MouseEventHandler } from "react";
-import { loadWorkspace, type WorkspaceStorage } from "@/lib/workspace-storage";
+import { loadWorkspace } from "@/lib/workspace-storage";
 import { unseenImportCount, watchInboxActivity } from "./inbox-activity";
 
-export function useInboxCount(accountId: string | null, storage: WorkspaceStorage) {
+export function useInboxCount(accountId: string | null) {
   const [badge, setBadge] = useState<{ accountId: string; count: number } | null>(null);
 
   useEffect(() => {
@@ -14,7 +14,7 @@ export function useInboxCount(accountId: string | null, storage: WorkspaceStorag
       request?.abort();
       const current = new AbortController();
       request = current;
-      void loadWorkspace(user, current.signal, storage).then(({ applications }) => {
+      void loadWorkspace(user, current.signal).then(({ applications }) => {
         if (!current.signal.aborted) setBadge({ accountId: user, count: unseenImportCount(user, applications) });
       }).catch(() => {});
     }
@@ -27,7 +27,7 @@ export function useInboxCount(accountId: string | null, storage: WorkspaceStorag
       unsubscribe();
       window.removeEventListener("focus", refresh);
     };
-  }, [accountId, storage]);
+  }, [accountId]);
 
   return badge && badge.accountId === accountId ? badge.count : 0;
 }

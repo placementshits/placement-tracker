@@ -131,6 +131,7 @@ h2 { font-size: 1.16rem; letter-spacing: -.025em; }
 .application-view-count { font-size: .78em; margin-inline-start: 3px; font-variant-numeric: tabular-nums; }
 .deadline-notification-status { margin: 7px 0 14px; color: var(--muted); font-size: .82rem; }
 .application-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 15px; overflow: hidden; }
+.dashboard-updates:has(section:not([hidden])) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 13px; margin-block: 16px; }
 .week-panel { margin-bottom: 18px; }
 .inbox-alerts { margin-top: 20px; }
 .section-description { color: var(--muted); font-size: .86rem; line-height: 1.5; }

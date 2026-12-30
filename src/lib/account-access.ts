@@ -1,5 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
-import { clerkConfigured, workspaceBackend } from "@/lib/storage-mode";
+import { clerkConfigured } from "@/lib/storage-mode";
 
 export async function workspaceIdentity() {
   return clerkConfigured() ? await auth() : null;
@@ -11,5 +11,5 @@ export async function workspaceAccountId() {
 
 export async function pageAccount() {
   const accountId = await workspaceAccountId();
-  return { accountId, clerkReady: clerkConfigured(), workspaceStorage: workspaceBackend() };
+  return { accountId, clerkReady: clerkConfigured() };
 }

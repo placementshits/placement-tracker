@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
+export function Dashboard() {
   return (
         <main>
           <section className="page-intro" aria-labelledby="page-title">
@@ -20,8 +20,7 @@ export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
           <section className="application-panel week-panel" aria-labelledby="dashboard-prep-rank">
             <div className="panel-header">
               <div>
-                <h2 id="dashboard-prep-rank">Weekly Prep Leaderboard</h2>
-                <p className="section-description">See your weekly prep points and sample rankings.</p>
+                <h2 id="dashboard-prep-rank">Application Leaderboard</h2>
               </div>
               <Link className="secondary" href="/leaderboard">View leaderboard</Link>
             </div>
@@ -47,6 +46,17 @@ export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
             <div><dt>Offers</dt><dd id="offer-count">0</dd></div>
             <div><dt>Deadlines in 7 days</dt><dd id="deadline-count">0</dd></div>
           </dl>
+
+          <div className="dashboard-updates">
+            <section className="application-panel" id="next-interview" aria-labelledby="next-interview-title" hidden>
+              <div className="panel-header"><h2 id="next-interview-title">Next interview</h2></div>
+              <ul className="week-list" id="next-interview-list"></ul>
+            </section>
+            <section className="application-panel" id="dashboard-activity" aria-labelledby="dashboard-activity-title" hidden>
+              <div className="panel-header"><h2 id="dashboard-activity-title">Recent activity</h2></div>
+              <ul className="week-list" id="dashboard-activity-list"></ul>
+            </section>
+          </div>
 
           <div className="application-toolbar">
             <nav className="application-views" aria-label="Application views">
@@ -80,7 +90,6 @@ export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
               <span className="empty-icon" aria-hidden="true">▤</span>
               <h3 id="empty-title"></h3>
               <p id="empty-message"></p>
-              <button type="button" className="secondary" id="load-examples">Load sample applications</button>
             </div>
           </section>
           <section className="application-panel week-panel" aria-labelledby="week-title">
@@ -92,7 +101,6 @@ export function Dashboard({ canImportDemo }: { canImportDemo: boolean }) {
           </section>
 
           <p className="notice" id="notice" role="status" aria-live="polite"></p>
-          {canImportDemo && <form action="/api/workspace/import-demo" method="post"><button type="submit" className="secondary">Copy saved demo application</button></form>}
           <button type="button" className="secondary" id="import-local-workspace" hidden>Import applications and profile from this browser</button>
         </main>
   );

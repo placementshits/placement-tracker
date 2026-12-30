@@ -1,10 +1,8 @@
 import { element, formValues, get, addOptions } from "../../lib/browser-dom";
 import { dateKey, formatDate } from "../../lib/dates";
 import { browserStorage } from "../../lib/storage";
-import { browserWorkspaceKey, loadWorkspace as fetchWorkspace, saveWorkspace, WorkspaceError } from "../../lib/workspace-storage";
-import { sampleApplications } from "./sample-applications";
+import { loadWorkspace as fetchWorkspace, saveWorkspace, WorkspaceError } from "../../lib/workspace-storage";
 import { statuses, activeStatuses, eligibilityOptions, roundOutcomes, fieldNames, profileFields } from "./models";
-import { hasNewPrepCompletion, recordPrepDay } from "../leaderboard/weekly-progress";
 import { dismissMailImport, inboxRequest, notifyMailImports, syncPlacementMailbox, todayPlacementImports } from "../placement-inbox/mail-import";
 import { inboxPollInterval, reportInboxImport, watchInboxActivity } from "../placement-inbox/inbox-activity";
 import { safePlacementFormUrl } from "../placement-inbox/placement-email";
@@ -17,7 +15,7 @@ import { createResearchController } from "../interview-prep/research-controller"
 import { prepPdfForApplication } from "../interview-prep/prep-document";
 import { downloadPrepPdf } from "../interview-prep/pdf-export";
 
-export function initializeTracker(accountId, storage) {
+export function initializeTracker(accountId) {
   const statusColors = { "Form filling": "warn", Applied: "info", Assessment: "info", Interview: "warn", Offer: "good", Rejected: "bad" };
   const eligibilityColors = { Eligible: "good", "Check requirements": "warn", "Not eligible": "bad" };
   const form = get("application-form");
@@ -40,6 +38,7 @@ export function initializeTracker(accountId, storage) {
 
   let applications = [];
   let profile = {};
+  let activityRequest;
   let storageReadable = false;
   let saving = false;
   let revision = 0;
@@ -65,12 +64,13 @@ export function initializeTracker(accountId, storage) {
     if (saving) return "Wait for the current save to finish.";
     saving = true;
     try {
-      const saved = await saveWorkspace(accountId, { revision, applications: nextApplications, profile: nextProfile }, storage);
+      const saved = await saveWorkspace(accountId, { revision, applications: nextApplications, profile: nextProfile });
       if (events.signal.aborted) return "";
       revision = saved.revision;
       applications = nextApplications;
       profile = nextProfile;
       render();
+      void refreshActivity();
       refreshImportButton();
       notice.textContent = message;
       return "";
@@ -139,6 +139,7 @@ export function initializeTracker(accountId, storage) {
       applicationViews.find((button) => button.dataset.applicationView === "due")?.focus();
     });
     renderMailAlerts(today);
+    renderNextInterview(today);
     const deadlineLimit = dateKey(7);
     get("total-count").textContent = applications.length;
     get("active-count").textContent = ongoing.length;
@@ -172,7 +173,59 @@ export function initializeTracker(accountId, storage) {
       : !visible.length && applicationView === "due" ? "Check Next steps this week for upcoming deadlines and rounds."
         : applications.length ? "Try a different search or status filter."
           : "Add a company and role to start tracking your placement search.";
-    get("load-examples").hidden = applicationView !== "all" || applications.length > 0 || !storageReadable;
+  }
+
+  function relatedApplicationItem(entry, details, date = "") {
+    const item = element("li", "week-item");
+    const content = element("div", "week-details");
+    const open = element("button", "company-link", entry.company);
+    open.type = "button";
+    open.addEventListener("click", () => openEditor(entry));
+    content.append(open, element("span", "subline", details));
+    item.append(content);
+    if (date) item.append(element("span", "week-date", date));
+    return item;
+  }
+
+  function renderNextInterview(today) {
+    let next;
+    for (const entry of applications) {
+      if (entry.status === "Rejected" || entry.status === "Selected") continue;
+      for (const round of entry.rounds) {
+        if (!round.date || round.date < today || !["Planned", "Scheduled"].includes(round.outcome)) continue;
+        if (!next || round.date < next.round.date) next = { entry, round };
+      }
+    }
+    get("next-interview").hidden = !next;
+    get("next-interview-list").replaceChildren(...(next
+      ? [relatedApplicationItem(next.entry, next.round.name, formatDate(next.round.date))]
+      : []));
+  }
+
+  async function refreshActivity() {
+    const request = fetch("/api/workspace?view=activity", {
+      cache: "no-store",
+      signal: events.signal,
+      headers: { "x-workspace-account": accountId },
+    });
+    activityRequest = request;
+    try {
+      const response = await request;
+      if (!response.ok) return;
+      const { events: activity } = await response.json();
+      if (events.signal.aborted || activityRequest !== request) return;
+      const items = [];
+      for (const event of activity) {
+        const entry = applications.find(({ id }) => id === event.applicationId);
+        if (!entry) continue;
+        const label = event.type === "status_changed"
+          ? (event.previousStatus || "Saved") + " → " + (event.status || "Saved")
+          : event.type === "created" ? "Application added" : "Application saved";
+        items.push(relatedApplicationItem(entry, label, formatDate(dateKey(0, new Date(event.occurredAt)))));
+      }
+      get("dashboard-activity-list").replaceChildren(...items);
+      get("dashboard-activity").hidden = items.length === 0;
+    } catch { /* Activity can refresh independently of the tracker. */ }
   }
 
   function applicationRow(entry, today) {
@@ -549,12 +602,6 @@ export function initializeTracker(accountId, storage) {
       .find((button) => button.dataset.entryId === opener.dataset.entryId);
     (opener?.isConnected ? opener : updatedOpener || get("add-application")).focus();
   });
-  listen(get("load-examples"), "click", async () => {
-    const error = await commit(sampleApplications(), "Sample applications added. Edit or delete them anytime.");
-    if (events.signal.aborted) return;
-    if (error) notice.textContent = error;
-    else get("application-rows").querySelector("button")?.focus();
-  });
 
   listen(form, "submit", async (event) => {
     event.preventDefault();
@@ -581,7 +628,6 @@ export function initializeTracker(accountId, storage) {
       prep,
       research: researchForApplication(),
     };
-    const completedPrepItem = hasNewPrepCompletion(previous?.prep, prep);
     const updated = editingId
       ? applications.map((item) => item.id === editingId ? entry : item)
       : [entry, ...applications];
@@ -589,13 +635,6 @@ export function initializeTracker(accountId, storage) {
     if (error) {
       if (!events.signal.aborted) setFormError(error);
       return;
-    }
-    if (completedPrepItem) {
-      try {
-        if (recordPrepDay(accountId) && !events.signal.aborted) notice.textContent += " You earned today’s prep point.";
-      } catch {
-        if (!events.signal.aborted) notice.textContent += " This browser could not update prep progress.";
-      }
     }
     if (!events.signal.aborted) dialog.close();
   });
@@ -612,14 +651,15 @@ export function initializeTracker(accountId, storage) {
 
   async function loadWorkspace() {
     try {
-      const workspace = await fetchWorkspace(accountId, events.signal, storage);
+      const workspace = await fetchWorkspace(accountId, events.signal);
       if (events.signal.aborted || workspace.revision < revision) return;
       ({ revision, applications, profile } = workspace);
       storageReadable = true;
-      get("workspace-status").textContent = storage === "browser" ? "Saved in this browser" : "Your private tracker is ready";
+      get("workspace-status").textContent = "Your private tracker is ready";
       get("edit-profile").disabled = false;
       render();
       refreshImportButton();
+      void refreshActivity();
     } catch (error) {
       if (events.signal.aborted) return;
       get("workspace-status").textContent = error instanceof WorkspaceError ? error.message : "Your tracker could not be loaded.";
@@ -656,7 +696,7 @@ export function initializeTracker(accountId, storage) {
     try {
       const connected = await refreshMailConnection();
       if (!connected || saving || dialog.open || profileDialog.open || events.signal.aborted) return;
-      const { added } = await syncPlacementMailbox(accountId, storage, events.signal);
+      const { added } = await syncPlacementMailbox(accountId, events.signal);
       if (added.length && !events.signal.aborted) {
         notifyMailImports(added.length);
       }
@@ -678,9 +718,6 @@ export function initializeTracker(accountId, storage) {
   });
   void loadWorkspace().then(syncMailbox);
   const inboxClock = setInterval(syncMailbox, inboxPollInterval);
-  listen(window, "storage", (event) => {
-    if (storage === "browser" && event.key === browserWorkspaceKey(accountId)) void loadWorkspace();
-  });
   function refreshDate() {
     if (storageReadable && renderedDay !== dateKey()) {
       render();

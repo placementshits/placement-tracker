@@ -6,27 +6,24 @@ import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
 import { InboxNavLink, useInboxCount } from "@/features/placement-inbox/inbox-nav";
 import { PlacementIcon, type PlacementIconName } from "@/features/workspace-access/placement-icons";
-import type { WorkspaceStorage } from "@/lib/workspace-storage";
 import { BrandLink } from "./site-chrome";
 import styles from "./site-navigation.module.css";
 
-export function SiteNavigation({ clerkReady, storage }: { clerkReady: boolean; storage: WorkspaceStorage }) {
-  return clerkReady ? <SignedInNavigation storage={storage} />
-    : <Navigation accountId={null} accountName="" storage={storage} />;
+export function SiteNavigation({ clerkReady }: { clerkReady: boolean }) {
+  return clerkReady ? <SignedInNavigation /> : <Navigation accountId={null} accountName="" />;
 }
 
-function SignedInNavigation({ storage }: { storage: WorkspaceStorage }) {
+function SignedInNavigation() {
   const { user } = useUser();
-  return <Navigation accountId={user?.id ?? null} accountName={user?.fullName ?? ""} storage={storage} />;
+  return <Navigation accountId={user?.id ?? null} accountName={user?.fullName ?? ""} />;
 }
 
-function Navigation({ accountId, accountName, storage }: {
+function Navigation({ accountId, accountName }: {
   accountId: string | null;
   accountName: string;
-  storage: WorkspaceStorage;
 }) {
   const pathname = usePathname();
-  const inboxCount = useInboxCount(accountId, storage);
+  const inboxCount = useInboxCount(accountId);
   const name = accountName || "My account";
   const home = pathname === "/";
   const inboxCurrent = pathname === "/placement-inbox";

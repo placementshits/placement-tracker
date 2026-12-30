@@ -1,6 +1,6 @@
 # PlacementGo
 
-A local-first tracker for campus applications, deadlines, and interview prep.
+A tracker for campus applications, deadlines, and interview prep.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ Open [the tracker](http://localhost:8765/). See [local setup](LOCAL-SETUP.md) fo
 
 Choose **Start Tracking** to fill or generate a draft. Select **Add Application** and sign in through Clerk to review it. Generate interview prep if you want a plan, then select **Save to Dashboard**.
 
-With SQLite off, the dashboard stores applications, prep plans, and profiles in the current browser, grouped by signed-in account. Set `CAMPUS_ENABLE_SQLITE=1` to use the local SQLite workspace. Clerk manages sign-in in both modes.
+Clerk handles sign-in. PostgreSQL stores applications, prep plans, and profiles by Clerk account ID. Unsaved drafts stay in the current browser tab. Set up PostgreSQL and run the migrations before saving an application. See [local and deployment setup](LOCAL-SETUP.md).
 
 ## Project map
 
@@ -26,8 +26,9 @@ With SQLite off, the dashboard stores applications, prep plans, and profiles in 
 | `src/features/student-profile` | Student profile and eligibility checks |
 | `src/features/workspace-access` | Welcome screen, application draft, and Clerk sign-in |
 | `src/features/interview-prep` | Research, prep plan display, and PDF downloads |
-| `src/features/leaderboard` | Opt-in display names and weekly prep progress |
-| `src/lib` | Browser storage, DOM utilities, and date helpers |
+| `src/features/leaderboard` | Rankings and read-only student activity |
+| `src/lib` | PostgreSQL access, shared client utilities, and date helpers |
+| `database/postgres` | Schema migrations and read-only reporting views |
 
 The JSX components define the page and dialog structure. The tracker runtime attaches the existing editor and dashboard behavior inside the React lifecycle. Typed modules hold shared application models, storage, notice parsing, and scheduling logic.
 
@@ -39,9 +40,9 @@ Select **Generate interview prep** on the review screen. Source links appear bel
 
 Only the application fields used to tailor the plan are sent to Groq. The raw notice and Clerk account information are excluded. The research endpoint has per-account and shared limits within each server process.
 
-## Leaderboard preview
+## Leaderboard
 
-The leaderboard shows sample rankings and your progress for the current Monday–Sunday week. Save a newly completed interview prep checklist item to earn one point for the day. Joining with a display name adds your entry after your first point. Leaving hides your entry and keeps your progress in this browser.
+The leaderboard ranks signed-in students by the number of submitted applications. The read-only student profile shows submitted companies, daily counts, and application streaks. PostgreSQL computes these from application rows and status history.
 
 ## Checks
 
@@ -52,4 +53,4 @@ npm run build
 
 ## Before a public release
 
-Configure production Clerk credentials, choose a production storage backend, and apply access controls and usage limits to the research API before public deployment.
+Configure production Clerk and hosted PostgreSQL, then verify workspace isolation with two separate accounts.

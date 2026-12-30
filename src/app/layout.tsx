@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ClerkProvider } from "@clerk/nextjs";
-import { clerkConfigured, workspaceBackend } from "@/lib/storage-mode";
+import { clerkConfigured } from "@/lib/storage-mode";
 import { SiteFooter } from "@/features/site/site-chrome";
 import { SiteNavigation } from "@/features/site/site-navigation";
 import "@fontsource-variable/outfit";
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const clerkReady = clerkConfigured();
-  const page = <><SiteNavigation clerkReady={clerkReady} storage={workspaceBackend()} />{children}</>;
+  const page = <><SiteNavigation clerkReady={clerkReady} />{children}</>;
 
   return <html lang="en">
     <body>

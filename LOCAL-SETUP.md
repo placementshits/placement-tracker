@@ -1,14 +1,22 @@
 # Run PlacementGo locally
 
-Use Node.js 24 and run `npm run dev`. Open `http://localhost:8765` in Chrome. Keep `APP_ORIGIN` set to the exact browser origin. With SQLite off, your dashboard is saved in this browser by signed-in account. Set `CAMPUS_ENABLE_SQLITE=1` to use local SQLite storage.
+Use Node.js 24 and run `npm run dev`. Open `http://localhost:8765` in Chrome. Keep `APP_ORIGIN` set to the exact browser origin.
+
+## PostgreSQL
+
+In the ignored `.env`, set `PLACEMENTGO_POSTGRES_URL` to the database connection URI. Run `npm run db:migrate` against the database before starting the application. The command records applied migrations and can be rerun. Use `PLACEMENTGO_POSTGRES_ADMIN_URL` when migrations run as a separate PostgreSQL owner.
+
+PostgreSQL links `placement_students` and `placement_workspaces` by Clerk account ID. Applications belong to that workspace. Their rounds and prep are available through `placement_interview_rounds` and `placement_interview_prep`. Saves and status changes feed `placement_application_events`. Clerk remains the source of sign-in identity.
+
+The student table stores the stable leaderboard identity and account activity timestamps. The workspace table stores the student’s private profile and the revision used to detect concurrent edits. Application rows store the current state. Application events preserve when the state changed. PostgreSQL derives all leaderboard counts, rankings, and streaks from these records.
+
+Leaderboard profiles use the first recorded submitted status per application. Dates and streaks use Asia/Kolkata. Historical applications with an unknown submission date count toward rank and totals.
 
 ## Clerk and Google
 
 Use a Clerk Development instance with Google enabled under **SSO connections**. Store the Clerk publishable and secret keys in an ignored local environment file. On a Development instance, Clerk provides shared Google OAuth credentials.
 
-Select **Start Tracking**, generate or fill a draft, and click **Add Application**. Sign in using Google to review the same draft. Generate an interview prep plan if you want one, then save to the dashboard. Clerk manages accounts, names, and sessions. When application storage is enabled, SQLite stores tracker data by the authenticated Clerk user ID.
-
-Earlier SQLite workspaces are preserved separately. The dashboard offers **Copy saved demo application** for the previous Orchard Labs example. That action copies the sample into the signed-in workspace without deleting the original. Existing password hashes and local sessions are excluded from authentication.
+Select **Start Tracking**, generate or fill a draft, and click **Add Application**. Sign in using Google to review the same draft. Generate an interview prep plan if you want one, then save to the dashboard. The server takes the Clerk account ID from the authenticated session for each workspace request.
 
 [Clerk’s Google connection setup](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google)
 
@@ -27,7 +35,9 @@ Restart Next.js after changing `.env`. Generate a draft, sign in through **Add A
 
 Add production values directly in your hosting dashboard. Keep `GROQ_API_KEY` and `CLERK_SECRET_KEY` as server secrets. Add `BFL_API_KEY` as a server secret when an image feature uses it. Set `APP_ORIGIN` to the exact public HTTPS origin and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` to the production publishable key.
 
-Use a [production Clerk instance](https://clerk.com/docs/guides/development/deployment/production). Configure the [Google OAuth client in Clerk](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google). Keep SQLite disabled on a host without persistent storage.
+Use a [production Clerk instance](https://clerk.com/docs/guides/development/deployment/production). Configure the [Google OAuth client in Clerk](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google).
+
+For Vercel, create a hosted PostgreSQL database and use its pooled connection URI in the server-only `PLACEMENTGO_POSTGRES_URL` environment variable. The app verifies TLS on hosted database connections. Run the same migrations against the hosted database using its direct owner URI before deploying. Keep the migration owner URI in the environment used to run migrations. Give the app role access to read the app views and tables, write students, workspaces, and applications, and append events through the application trigger.
 
 ## Placement Inbox
 
@@ -35,7 +45,7 @@ Use **Preview sample alert** for the demo, or paste a college email and sign in 
 
 Use Nango for both mailbox providers by setting MAIL_INBOX_PROVIDER=nango and NANGO_API_KEY in the ignored .env. In Nango, create managed Gmail and Outlook integrations with IDs campustrack-gmail-readonly and campustrack-outlook-readonly in the same environment. The app creates a short-lived session for each connection and requests delegated read-only access. Each signed-in student can connect Gmail and Outlook on the same PlacementGo account, and disconnect either independently.
 
-PlacementGo checks for hiring notices while the inbox or dashboard is open. Complete notices are saved to the tracker. Incomplete notices stay in the inbox for review. Browser storage works with the database off. The weekly prep leaderboard shows local progress and sample rankings.
+PlacementGo checks for hiring notices while the inbox or dashboard is open. Complete notices are saved to the tracker. Incomplete notices stay in the inbox for review. The application leaderboard reads submitted applications from PostgreSQL and is visible to signed-in students.
 
 For the older direct Gmail or Outlook setup:
 

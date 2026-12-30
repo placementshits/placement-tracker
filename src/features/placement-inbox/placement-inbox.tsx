@@ -5,7 +5,7 @@ import { SignInButton } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Application } from "@/features/applications/models";
 import { formatDate } from "@/lib/dates";
-import { addApplicationToWorkspace, loadWorkspace, type WorkspaceStorage } from "@/lib/workspace-storage";
+import { addApplicationToWorkspace, loadWorkspace } from "@/lib/workspace-storage";
 import { providerLabels, readPlacementEmail, safePlacementFormUrl, type MailProvider, type PlacementEmail } from "./placement-email";
 import {
   importedPlacementNotices, inboxRequest, notifyMailImports, placementEmailApplication,
@@ -15,9 +15,8 @@ import styles from "./placement-inbox.module.css";
 import { inboxPollInterval, markInboxSeen, reportInboxImport } from "./inbox-activity";
 import { InboxIcon } from "./inbox-nav";
 
-export function PlacementInbox({ accountId, storage, available, canSignIn, callback, nango = false }: {
+export function PlacementInbox({ accountId, available, canSignIn, callback, nango = false }: {
   accountId: string | null;
-  storage: WorkspaceStorage;
   available: readonly MailProvider[];
   canSignIn: boolean;
   callback?: string;
@@ -80,7 +79,7 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
     lastScan.current = Date.now();
     setBusy(true);
     try {
-      const { added, applications, incomplete, warnings } = await syncPlacementMailbox(accountId, storage);
+      const { added, applications, incomplete, warnings } = await syncPlacementMailbox(accountId);
       const count = added.length;
       const toReview = addNotices(incomplete);
       setImports(importedPlacementNotices(applications));
@@ -102,7 +101,7 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
       scanning.current = false;
       setBusy(false);
     }
-  }, [accountId, addNotices, refreshConnections, storage]);
+  }, [accountId, addNotices, refreshConnections]);
 
   useEffect(() => {
     const supported = typeof Notification !== "undefined";
@@ -111,13 +110,13 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
     if (!accountId) return;
     const abort = new AbortController();
     void refreshConnections(abort.signal).catch(() => {});
-    void loadWorkspace(accountId, abort.signal, storage).then(({ applications }) => {
+    void loadWorkspace(accountId, abort.signal).then(({ applications }) => {
       if (abort.signal.aborted) return;
       setSaved((ids) => new Set([...ids, ...applications.map(({ id }) => id)]));
       setImports(importedPlacementNotices(applications));
     }).catch(() => {});
     return () => abort.abort();
-  }, [accountId, refreshConnections, storage]);
+  }, [accountId, refreshConnections]);
 
   useEffect(() => {
     if (!provider) return;
@@ -209,7 +208,7 @@ export function PlacementInbox({ accountId, storage, available, canSignIn, callb
     try {
       if (notice.placementFormUrl.trim() && !formUrl) throw new Error("Use a valid HTTPS application form link.");
       const application = placementEmailApplication(notice);
-      await addApplicationToWorkspace(accountId, application, storage);
+      await addApplicationToWorkspace(accountId, application);
       reportInboxImport(accountId);
       setImports((current) => importedPlacementNotices([application, ...current.filter(({ id }) => id !== application.id)]));
       setSaved((ids) => new Set([...ids, notice.id]));

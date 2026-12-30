@@ -1,135 +1,114 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
-import { dateKey } from "@/lib/dates";
-import { loadDisplayName, loadPrepWeek, saveDisplayName } from "./weekly-progress";
+import { useEffect, useState } from "react";
+import { rankingPageSize, type ApplicationLeaderboard } from "./application-ranking";
 import styles from "./leaderboard.module.css";
 
-const dayLabel = new Intl.DateTimeFormat(undefined, { weekday: "short" });
-const rangeLabel = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
-const samples = [
-  { name: "Aarav Rao", points: 6 },
-  { name: "Sofia Lin", points: 5 },
-  { name: "Maya Patel", points: 4 },
-  { name: "Devon Kim", points: 3 },
-];
+const profileTones = ["stone", "blue", "clay", "teal", "amber"];
+
+function profileInitials(name: string) {
+  return name.trim().split(/\s+/u).slice(0, 2)
+    .map(word => Array.from(word)[0] ?? "").join("").toLocaleUpperCase() || "S";
+}
+
+async function loadRanking<T>(accountId: string, parameters: Record<string, string>, signal: AbortSignal) {
+  const response = await fetch("/api/leaderboard?" + new URLSearchParams(parameters), {
+    cache: "no-store",
+    signal,
+    headers: { "x-workspace-account": accountId },
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data as T;
+}
 
 export function Leaderboard({ accountId }: { accountId: string }) {
-  const [displayName, setDisplayName] = useState("");
-  const [name, setName] = useState("");
-  const [week, setWeek] = useState<ReturnType<typeof loadPrepWeek>>([]);
-  const [ready, setReady] = useState(false);
+  const [page, setPage] = useState(1);
+  const [board, setBoard] = useState<ApplicationLeaderboard | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    function refresh() {
+    let request: AbortController | undefined;
+    async function refresh() {
+      request?.abort();
+      const current = new AbortController();
+      request = current;
       try {
-        setDisplayName(loadDisplayName(accountId));
-        setWeek(loadPrepWeek(accountId));
-        setReady(true);
-      } catch {
-        setError("This browser could not load your leaderboard progress.");
+        const next = await loadRanking<ApplicationLeaderboard>(accountId, { page: String(page) }, current.signal);
+        if (current.signal.aborted) return;
+        const lastPage = Math.max(1, Math.ceil(next.total / rankingPageSize));
+        if (page > lastPage) {
+          setBoard(null);
+          setPage(lastPage);
+          return;
+        }
+        setBoard(next);
+        setError("");
+      } catch (failure) {
+        if (!current.signal.aborted) setError(failure instanceof Error ? failure.message : "Rankings could not be loaded.");
       }
     }
-    refresh();
+    void refresh();
     window.addEventListener("focus", refresh);
-    window.addEventListener("storage", refresh);
-    const timer = window.setInterval(refresh, 60_000);
+    const timer = window.setInterval(refresh, 20_000);
     return () => {
+      request?.abort();
       window.removeEventListener("focus", refresh);
-      window.removeEventListener("storage", refresh);
       window.clearInterval(timer);
     };
-  }, [accountId]);
+  }, [accountId, page]);
 
-  function updateParticipation(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const next = displayName ? "" : name.trim();
-    if (!displayName && !next) {
-      setError("Enter a display name to join.");
-      return;
-    }
-    try {
-      saveDisplayName(accountId, next);
-      setDisplayName(next);
-      setName("");
-      setError("");
-    } catch {
-      setError("This browser could not save your participation preference.");
-    }
+  function movePage(next: number) {
+    setBoard(null);
+    setError("");
+    setPage(next);
   }
 
-  const today = ready ? dateKey() : "";
-  const points = week.filter(({ done }) => done).length;
-  const todayDone = week.some(({ date, done }) => date === today && done);
-  const rankings = samples.map((entry) => ({ ...entry, own: false }));
-  if (displayName && points) rankings.push({ name: displayName, points, own: true });
-  rankings.sort((a, b) => b.points - a.points);
-
+  const pageCount = Math.max(1, Math.ceil((board?.total ?? 0) / rankingPageSize));
   return <main className={styles.page}>
     <header className={styles.heading}>
-      <span className={styles.icon} aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M8 21h8m-4-6v6M7 3h10v6a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4" /></svg>
-      </span>
-      <h1>Weekly Prep Leaderboard</h1>
-      <p>Earn 1 point on each day you save a completed interview prep item.</p>
+      <h1>Application Leaderboard</h1>
     </header>
 
-    <section className={styles.card} aria-labelledby="my-prep-progress">
+    {board?.me && <section className={styles.card} aria-labelledby="your-rank">
       <div className={styles.sectionHeading}>
-        <div>
-          <h2 id="my-prep-progress">My weekly progress</h2>
-          {week.length > 0 && <p>{rangeLabel.formatRange(new Date(week[0].date + "T12:00:00"), new Date(week[6].date + "T12:00:00"))} · Monday to Sunday</p>}
+        <div><h2 id="your-rank">Your progress</h2>
+          <p>{board.me.applied} submitted {board.me.applied === 1 ? "application" : "applications"} · Rank {board.me.rank}</p>
         </div>
-        {ready && <strong className={styles.points} aria-label={points + " of 7 weekly points"}>{points} / 7 <span>points</span></strong>}
+        <Link href="/dashboard" className={`secondary ${styles.dashboardLink}`}>Open my dashboard</Link>
       </div>
-      {ready && <ol className={styles.week} aria-label="Points by day">
-        {week.map(({ date, done }) => <li key={date} className={done ? styles.done : undefined}
-          aria-current={date === today ? "date" : undefined}>
-          <span>{dayLabel.format(new Date(date + "T12:00:00"))}</span>
-          <strong aria-label={done ? "One point earned" : "No point earned"}>{done ? "✓" : "–"}</strong>
-        </li>)}
-      </ol>}
-      {ready && <div className={styles.nextStep}>
-        <p>{todayDone ? "You earned today’s point." : "Open an application and save a checked item in its prep checklist."}</p>
-        <Link href="/dashboard" className="secondary">Go to applications</Link>
-      </div>}
-    </section>
+    </section>}
 
-    <section className={styles.card} aria-labelledby="leaderboard-participation">
-      <div className={styles.sectionHeading}>
-        <div>
-          <h2 id="leaderboard-participation">{displayName ? "You joined the preview" : "Join the leaderboard"}</h2>
-          <p>{displayName ? "Display name: " + displayName : "Pick a nickname to appear after earning your first point this week."}</p>
-        </div>
-      </div>
-      <form className={styles.join} onSubmit={updateParticipation}>
-        {!displayName && <label>Display name<input required maxLength={30} placeholder="e.g. PrepPilot" value={name} onChange={(event) => setName(event.target.value)} /></label>}
-        <button type="submit" disabled={!ready} className={displayName ? "secondary" : "primary"}>
-          {displayName ? "Leave leaderboard" : "Join leaderboard"}
-        </button>
-      </form>
+    <section className={styles.card} aria-labelledby="application-rankings" aria-busy={!board && !error}>
+      <h2 id="application-rankings">Student rankings</h2>
       {error && <p className="error" role="alert">{error}</p>}
+      {!board && !error && <p role="status">Loading student rankings…</p>}
+      {board && !board.students.length && <p>No student applications to rank yet.</p>}
+      {board && board.students.length > 0 && <>
+        <table className={styles.rankings}>
+          <thead><tr><th scope="col">Rank</th><th scope="col">Student</th><th scope="col">Applied</th></tr></thead>
+          <tbody>{board.students.map(student => {
+            const tone = profileTones[Number.parseInt(student.id.slice(0, 2), 16) % profileTones.length];
+            return <tr key={student.id} className={student.own ? styles.myEntry : undefined}>
+              <td><span className={styles.rankBadge} data-rank={student.rank}>{student.rank}</span></td>
+              <th scope="row">
+                <Link href={`/leaderboard/${student.id}`} prefetch={false} className={styles.profileLink} data-tone={tone}>
+                  <span className={styles.avatar} aria-hidden="true">{profileInitials(student.name)}</span>
+                  <span className={styles.studentName}>{student.name}{student.own && <span className={styles.ownLabel}> (you)</span>}</span>
+                </Link>
+              </th>
+              <td><span className={styles.applied}>{student.applied}</span></td>
+            </tr>;
+          })}</tbody>
+        </table>
+        {pageCount > 1 && <nav className={styles.pagination} aria-label="Leaderboard pages">
+          <button type="button" className="secondary" disabled={page === 1} onClick={() => movePage(page - 1)}>Previous</button>
+          <span>Page {page} of {pageCount}</span>
+          <button type="button" className="secondary" disabled={page >= pageCount} onClick={() => movePage(page + 1)}>Next</button>
+        </nav>}
+      </>}
     </section>
 
-    <section className={styles.card} aria-labelledby="sample-rankings">
-      <div className={styles.sectionHeading}>
-        <div>
-          <h2 id="sample-rankings">Sample rankings</h2>
-          <p>Example students. Your preview entry is visible only in this browser.</p>
-        </div>
-      </div>
-      <table className={styles.rankings}>
-        <thead><tr><th scope="col">Rank</th><th scope="col">Display name</th><th scope="col">Points</th></tr></thead>
-        <tbody>
-          {rankings.map((entry) => <tr key={entry.own ? "my-entry" : entry.name} className={entry.own ? styles.myEntry : undefined}>
-            <td>{rankings.findIndex(({ points }) => points === entry.points) + 1}</td>
-            <th scope="row">{entry.name}{entry.own && <span> (you)</span>}</th>
-            <td>{entry.points}</td>
-          </tr>)}
-        </tbody>
-      </table>
-    </section>
   </main>;
 }

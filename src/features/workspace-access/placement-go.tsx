@@ -13,7 +13,7 @@ import { Leaderboard } from "@/features/leaderboard/leaderboard";
 import { parsePlacementNotice } from "@/features/notices/parse-placement-notice";
 import { ProfileDialog } from "@/features/student-profile/profile-dialog";
 import { InboxIcon } from "@/features/placement-inbox/inbox-nav";
-import { addApplicationToWorkspace, WorkspaceError, type WorkspaceStorage } from "@/lib/workspace-storage";
+import { addApplicationToWorkspace, WorkspaceError } from "@/lib/workspace-storage";
 import { PlacementIntroFlight, PlacementLaunch, PlacementTrail } from "./placement-launch";
 import { PlacementIcon as Icon, type PlacementIconName } from "./placement-icons";
 import { PlacementPreview } from "./placement-preview";
@@ -56,7 +56,7 @@ function HomeScreen({ signedIn }: { signedIn: boolean }) {
         <Feature icon="calendar" title="Deadline alerts" href="/dashboard" description="See what’s due today and turn on browser reminders." />
         <Feature id="interview-prep" icon="rounds" title="Interview prep" href="/placement-kit" description="Find practice resources and create a prep plan for a saved application." />
         <Feature icon="mail" title="Placement Inbox" href="/placement-inbox" description="Import hiring notices from Gmail or Outlook into your tracker." />
-        <Feature icon="trophy" title="Leaderboard" href="/leaderboard" description="Track your weekly interview-prep progress." />
+        <Feature icon="trophy" title="Leaderboard" href="/leaderboard" description="See your rank by submitted applications." />
         <Feature icon="notice" title="Placement Kit" href="/placement-kit" description="Browse resources for coding, aptitude, résumés, and mock interviews." />
       </div>
     </section>
@@ -88,12 +88,10 @@ function Feature({ icon, title, href, description, id }: {
   </article>;
 }
 
-export function PlacementGo({ screen, accountId, clerkReady, workspaceStorage: storage, canImportDemo = false }: {
+export function PlacementGo({ screen, accountId, clerkReady }: {
   screen: Screen;
   accountId: string | null;
   clerkReady: boolean;
-  workspaceStorage: WorkspaceStorage;
-  canImportDemo?: boolean;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -193,7 +191,7 @@ export function PlacementGo({ screen, accountId, clerkReady, workspaceStorage: s
       eligibility: "Check requirements", rounds, research,
     };
     try {
-      await addApplicationToWorkspace(accountId, entry, storage);
+      await addApplicationToWorkspace(accountId, entry);
       try { sessionStorage.removeItem(draftKey); } catch { /* The application was already saved. */ }
       setDraft(emptyDraft);
       router.replace("/dashboard");
@@ -244,7 +242,7 @@ export function PlacementGo({ screen, accountId, clerkReady, workspaceStorage: s
           onPlan={(plan) => updateDraft({ ...draft, research: plan, owner: accountId ?? "" })} />
         <section className={styles.saveBar} aria-label="Save application">
           {error && <p className="error" role="alert">{error}</p>}
-          {storage === "browser" && <p className="field-hint">Your dashboard is saved in this browser.</p>}
+          <p className="field-hint">Signed-in students can see your name and submitted companies on the leaderboard.</p>
           <div className={styles.actions}>
             <button type="button" className="secondary" disabled={saving || researchPending} onClick={() => {
               setError("");
@@ -271,7 +269,7 @@ export function PlacementGo({ screen, accountId, clerkReady, workspaceStorage: s
       </section>
     </main>}
 
-    {screen === "dashboard" && accountId && <><Dashboard canImportDemo={canImportDemo} /><ApplicationDialog /><ProfileDialog /><TrackerRuntime key={accountId} accountId={accountId} storage={storage} /></>}
+    {screen === "dashboard" && accountId && <><Dashboard /><ApplicationDialog /><ProfileDialog /><TrackerRuntime key={accountId} accountId={accountId} /></>}
     {screen === "leaderboard" && accountId && <Leaderboard key={accountId} accountId={accountId} />}
   </>;
 }

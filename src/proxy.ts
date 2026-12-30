@@ -9,7 +9,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = { matcher: [
-  "/", "/apply", "/login/:path*", "/dashboard", "/leaderboard", "/placement-inbox", "/placement-kit",
+  "/", "/apply", "/login/:path*", "/dashboard", "/leaderboard/:path*", "/placement-inbox", "/placement-kit",
   "/data-and-privacy", "/usage-guidelines", "/api/placement-inbox", "/api/research", "/api/leaderboard",
   "/api/workspace/:path*", "/__clerk/:path*",
 ] };

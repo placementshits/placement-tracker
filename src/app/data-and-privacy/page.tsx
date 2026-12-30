@@ -52,13 +52,13 @@ export default function PrivacyPolicy() {
 
         <section id="leaderboard">
           <h2>Leaderboard visibility</h2>
-          <p>The <Link href="/leaderboard">weekly prep leaderboard</Link> is a preview. When you join, your chosen display name and prep progress are stored in this browser and shown beside example rankings. You can leave the preview from the leaderboard page.</p>
+          <p>When you record a submitted application, other signed-in students can see your display name, rank, and submitted application count on the <Link href="/leaderboard">leaderboard</Link>. Your read-only leaderboard profile shows submitted company names, counts, recorded submission dates, and activity streaks. Your deadlines, interview rounds, prep, and mailbox information stay in your workspace.</p>
         </section>
 
         <section id="browser">
           <h2>Cookies and local storage</h2>
           <p>Clerk uses cookies to manage sign-in sessions. PlacementGo uses session storage to keep an unsaved draft in the current tab, including while you sign in. Local browser storage remembers notification preferences and which inbox imports you’ve seen on that browser. It also helps avoid duplicate alerts or reimporting notices you dismissed.</p>
-          <p>Browser notifications require permission. You can turn off deadline alerts in the dashboard or revoke site notification permission in your browser. Clearing site data can remove local preferences, end your session, and discard drafts and tracker records saved in that browser. Workspace records stored on the server are managed from the dashboard.</p>
+          <p>Browser notifications require permission. You can turn off deadline alerts in the dashboard or revoke site notification permission in your browser. Clearing site data can remove local preferences, end your session, and discard unsaved drafts. Workspace records stored on the server are managed from the dashboard.</p>
         </section>
 
         <section id="providers">
@@ -74,7 +74,7 @@ export default function PrivacyPolicy() {
 
         <section id="retention">
           <h2>Retention and removal</h2>
-          <p>Depending on the deployment, saved records live in this browser or in the tracker’s server database. You can delete individual applications, including their saved rounds and prep, from your dashboard. The services that support sign-in, mailbox access, research, and hosting may retain operational records or backups under their own settings.</p>
+          <p>Saved applications, rounds, and prep live in PlacementGo’s PostgreSQL database. You can delete individual applications, including their saved rounds and prep, from your dashboard. The services that support sign-in, mailbox access, research, and hosting may retain operational records or backups under their own settings.</p>
         </section>
 
         <section id="choices">
