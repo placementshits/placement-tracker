@@ -1,6 +1,6 @@
 const noticeMonths = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
-function noticeDate(text: string) {
+function noticeDate(text: string, ambiguousNumericDates = false) {
   const dates = new Set<string>();
   function add(rawYear: string | number, rawMonth: string | number, rawDay: string | number) {
     const year = Number(rawYear);
@@ -18,6 +18,7 @@ function noticeDate(text: string) {
   }
   for (const [, day, month, year] of text.matchAll(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b/g)) {
     add(year, month, day);
+    if (ambiguousNumericDates) add(year, day, month);
   }
   for (const [, day, month, year] of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?[\s-]+([a-z]{3,9})\.?[\s,-]+(\d{4})\b/gi)) {
     add(year, noticeMonths.indexOf(month.slice(0, 3).toLowerCase()) + 1, day);
@@ -28,7 +29,7 @@ function noticeDate(text: string) {
   return dates.size === 1 ? [...dates][0] : "";
 }
 
-export function parsePlacementNotice(text: string) {
+export function parsePlacementNotice(text: string, { ambiguousNumericDates = false } = {}) {
   const rawLines = text.split(/[\r\n|]+/).map((line) => line.trim().replace(/\*\*/g, ""));
   const lines = rawLines.map((line) => line.replace(/^[-*•>]+\s*/, ""));
   function read(pattern: RegExp, source = lines) {
@@ -90,7 +91,7 @@ export function parsePlacementNotice(text: string) {
   return {
     company: company.slice(0, 100),
     role: role.slice(0, 120),
-    deadline: noticeDate([...deadlineLines, ...proseDeadlines].join("\n")),
+    deadline: noticeDate([...deadlineLines, ...proseDeadlines].join("\n"), ambiguousNumericDates),
     noticeEligibility: eligibility.slice(0, 1200),
     noticeProcess: process.slice(0, 1200),
     rounds,

@@ -22,11 +22,12 @@ async function workspaceRequest<T>(accountId: string, signal?: AbortSignal, work
 }
 
 export function loadWorkspace(accountId: string, signal?: AbortSignal) {
-  return workspaceRequest<WorkspaceSnapshot>(accountId, signal);
+  return workspaceRequest<WorkspaceSnapshot & { inboxReviewCount?: number }>(accountId, signal);
 }
 
 export function saveWorkspace(accountId: string, workspace: WorkspaceSnapshot) {
-  return workspaceRequest<{ revision: number }>(accountId, undefined, workspace);
+  const { revision, applications, profile } = workspace;
+  return workspaceRequest<{ revision: number }>(accountId, undefined, { revision, applications, profile });
 }
 
 export async function addApplicationsToWorkspace(accountId: string, applications: Application[], signal?: AbortSignal) {

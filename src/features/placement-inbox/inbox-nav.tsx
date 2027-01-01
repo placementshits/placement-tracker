@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useEffect, useState, type MouseEventHandler } from "react";
 import { loadWorkspace } from "@/lib/workspace-storage";
-import { unseenImportCount, watchInboxActivity } from "./inbox-activity";
+import { inboxPollInterval, unseenImportCount, watchInboxActivity } from "./inbox-activity";
 
 export function useInboxCount(accountId: string | null) {
   const [badge, setBadge] = useState<{ accountId: string; count: number } | null>(null);
@@ -11,20 +11,23 @@ export function useInboxCount(accountId: string | null) {
     const user = accountId;
     let request: AbortController | undefined;
     function refresh() {
+      if (document.hidden) return;
       request?.abort();
       const current = new AbortController();
       request = current;
-      void loadWorkspace(user, current.signal).then(({ applications }) => {
-        if (!current.signal.aborted) setBadge({ accountId: user, count: unseenImportCount(user, applications) });
+      void loadWorkspace(user, current.signal).then(({ applications, inboxReviewCount = 0 }) => {
+        if (!current.signal.aborted) setBadge({ accountId: user, count: unseenImportCount(user, applications) + inboxReviewCount });
       }).catch(() => {});
     }
 
     refresh();
     const unsubscribe = watchInboxActivity(user, refresh);
+    const timer = window.setInterval(refresh, inboxPollInterval);
     window.addEventListener("focus", refresh);
     return () => {
       request?.abort();
       unsubscribe();
+      window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
   }, [accountId]);
@@ -48,7 +51,7 @@ export function InboxNavLink({ count, onClick, compact, introTarget, current }: 
 }) {
   return <Link href="/placement-inbox" className="inbox-nav-link" onClick={onClick}
     aria-current={current ? "page" : undefined}
-    aria-label={count ? `Placement Inbox, ${count} new ${count === 1 ? "notice" : "notices"}` : "Placement Inbox"}>
+    aria-label={count ? `Placement Inbox, ${count} ${count === 1 ? "notice" : "notices"} to check` : "Placement Inbox"}>
     <span className="inbox-nav-icon" data-intro-to={introTarget ? "mail" : undefined}><InboxIcon />
       {count > 0 && <span className="inbox-nav-badge" aria-hidden="true">{count > 99 ? "99+" : count}</span>}
     </span>

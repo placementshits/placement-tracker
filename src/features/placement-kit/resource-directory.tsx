@@ -54,7 +54,6 @@ export function ResourceDirectory({ categories }: { categories: Category[] }) {
     <section className={styles.hero}>
       <div className={styles.heroContent}>
         <h1 id="placement-kit-title">College <span>Placement Kit</span></h1>
-        <p>{total} resources across {categories.length} categories, from your first line of code to your first offer.</p>
         <label className={styles.search}>
           <span className={styles.srOnly}>Search resources</span>
           <span className={styles.searchIcon} aria-hidden="true" />
@@ -100,7 +99,6 @@ export function ResourceDirectory({ categories }: { categories: Category[] }) {
         </div>
         {count === 0 && <div className={styles.empty}>
           <h2>No matching resources</h2>
-          <p>Try a different keyword or select another category.</p>
         </div>}
         {matches.map(({ category, icon, resources }) => <section key={category} className={styles.category} aria-label={category}>
           <h2><span className={styles.categoryIcon} aria-hidden="true">{icon}</span>{category}</h2>

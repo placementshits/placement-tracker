@@ -7,7 +7,6 @@ export function ProfileDialog() {
           <button type="button" className="icon-button" id="close-profile" aria-label="Close profile">×</button>
         </div>
         <div className="dialog-content">
-          <p className="field-hint">Fill in what you know. The eligibility check will flag anything that needs a closer look.</p>
           <div className="field-grid">
             <label>CGPA out of 10 <input name="cgpa" type="number" min="0" max="10" step="0.01" placeholder="e.g. 7.50" autoFocus /></label>
             <label>Branch code <input name="branch" maxLength={40} placeholder="e.g. CSE" /></label>

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { readPlacementEmail, type PlacementEmail } from "@/features/placement-inbox/placement-email";
+import { canAutoImportPlacementEmail, readPlacementEmail, type PlacementEmail } from "@/features/placement-inbox/placement-email";
 
 const integrations = {
   "nango-gmail": { id: "campustrack-gmail-readonly", name: "Gmail", slug: "google-mail",
@@ -13,13 +13,14 @@ const nangoProviders = Object.keys(integrations) as Provider[];
 const inboxTag = "campustrack-placement";
 const keyPattern = /^[a-zA-Z0-9_-]{1,160}$/;
 const hiring = /\b(?:placements?|campus drive|hiring|recruitment|internship|job opening|recruiting)\b/i;
+const informationalEvent = /\b(?:workshop|webinar|orientation|newsletter|information session|training session)\b/i;
 const connectionsSchema = z.object({ connections: z.array(z.object({
   connection_id: z.string().regex(keyPattern), provider: z.string(), provider_config_key: z.string(),
   tags: z.record(z.string(), z.string()).nullish(),
 })).max(25) });
 type Connection = z.infer<typeof connectionsSchema>["connections"][number];
 type Mailbox = { provider: Provider; connection: Connection };
-type ScanResult = { notices: PlacementEmail[]; warnings: string[] };
+type ScanResult = { notices: PlacementEmail[]; warnings: string[]; connected: boolean };
 type GmailPart = { mimeType?: string; filename?: string; headers?: { name: string; value: string }[];
   body?: { data?: string }; parts?: GmailPart[] };
 type GraphMail = { id: string; subject?: string; bodyPreview?: string; internetMessageId?: string;
@@ -144,7 +145,10 @@ async function gmailNotices(mailbox: Mailbox) {
   return Promise.all(ids.map(async ({ id }) => {
     const { payload } = await proxy<{ payload: GmailPart }>(mailbox, path + "/" + encodeURIComponent(id) + "?format=full");
     const header = (name: string) => payload.headers?.find((entry) => entry.name.toLowerCase() === name)?.value ?? "";
-    const body = gmailText(payload, "text/plain") || cleanHtml(gmailText(payload, "text/html"));
+    const plain = gmailText(payload, "text/plain");
+    const html = cleanHtml(gmailText(payload, "text/html"));
+    // Keep inline form links that the plain-text alternative can omit.
+    const body = plain && html ? plain + "\n" + html : plain || html;
     return toNotice(mailbox.provider, id, header("subject"), body, header("from"), header("message-id"));
   }));
 }
@@ -189,8 +193,13 @@ async function scanMailboxes(user: string): Promise<ScanResult> {
       return;
     }
     for (const notice of result.value) {
-      if (notice.company || notice.role || hiring.test(notice.subject)) notices.set(notice.id, notice);
+      if (notice.company || notice.role || (hiring.test(notice.subject) && !informationalEvent.test(notice.subject))) {
+        const current = notices.get(notice.id);
+        if (!current || (!canAutoImportPlacementEmail(current) && canAutoImportPlacementEmail(notice))) {
+          notices.set(notice.id, notice);
+        }
+      }
     }
   });
-  return { notices: [...notices.values()], warnings };
+  return { notices: [...notices.values()], warnings, connected: mailboxes.length > 0 };
 }

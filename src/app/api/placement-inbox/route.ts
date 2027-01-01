@@ -4,6 +4,9 @@ import {
   connectNangoInbox, disconnectNangoInbox, isNangoProvider, NangoInboxError, nangoInboxStatus, scanNangoInbox, usesNangoInbox,
 } from "@/lib/nango-inbox";
 import { beginConnection, connectedProvider, disconnectMail, finishConnection, MailError, scanMail } from "@/features/placement-inbox/mail-provider";
+import { queueInboxSync, readInboxReviews } from "@/lib/postgres-inbox";
+import { syncNangoMailbox } from "@/lib/placement-inbox-sync";
+import { inboxStorageReady } from "@/lib/postgres-workspace";
 
 const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
 
@@ -38,10 +41,26 @@ export async function POST(request: Request) {
   try {
     if (usesNangoInbox()) {
       const provider = params.get("provider");
-      if (action === "status") return reply(await nangoInboxStatus(identity.userId));
-      if (action === "scan") return reply(await scanNangoInbox(identity.userId));
+      if (action === "status") {
+        const status = await nangoInboxStatus(identity.userId);
+        if (status.providers.length && await inboxStorageReady()) await queueInboxSync(identity.userId);
+        return reply(status);
+      }
+      if (action === "reviews") {
+        return reply({ notices: await inboxStorageReady() ? await readInboxReviews(identity.userId) : [] });
+      }
+      if (action === "scan") {
+        if (!(await inboxStorageReady())) return reply(await scanNangoInbox(identity.userId));
+        const { added, warnings, connected } = await syncNangoMailbox(identity.userId);
+        if (connected) await queueInboxSync(identity.userId);
+        return reply({ added, warnings, notices: await readInboxReviews(identity.userId) });
+      }
       if (!isNangoProvider(provider)) return reply({ error: "Choose Gmail or Outlook." }, 400);
-      if (action === "connect") return reply(await connectNangoInbox(identity.userId, provider));
+      if (action === "connect") {
+        const connection = await connectNangoInbox(identity.userId, provider);
+        if (await inboxStorageReady()) await queueInboxSync(identity.userId);
+        return reply(connection);
+      }
       if (action === "disconnect") return reply(await disconnectNangoInbox(identity.userId, provider));
       return reply({ error: "Choose a valid inbox action." }, 400);
     }

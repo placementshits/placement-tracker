@@ -6,7 +6,8 @@ const date = z.union([z.literal(""), z.iso.date()]);
 const sourceUrl = z.url({ protocol: /^https?$/ });
 const limited = z.string().max(1200);
 const fields = Object.fromEntries(fieldNames.map((field) => [field, limited.optional()]));
-const application = z.object({
+export const workspaceApplicationLimit = 500;
+export const workspaceApplicationSchema = z.object({
   ...fields,
   jobDescription: z.string().max(jobDescriptionLimit).optional(),
   placementFormUrl: limited.refine((value) => !value || Boolean(safePlacementFormUrl(value))).optional(),
@@ -30,6 +31,6 @@ const application = z.object({
 
 export const workspaceSchema = z.strictObject({
   revision: z.int().min(0).max(2_147_483_646),
-  applications: z.array(application).max(500).refine((entries) => new Set(entries.map((item) => item.id)).size === entries.length),
+  applications: z.array(workspaceApplicationSchema).max(workspaceApplicationLimit).refine((entries) => new Set(entries.map((item) => item.id)).size === entries.length),
   profile: z.object({ cgpa: limited.optional(), branch: limited.optional(), year: limited.optional(), activeBacklogs: limited.optional() }),
 });

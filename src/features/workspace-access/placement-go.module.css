@@ -43,7 +43,6 @@
   text-decoration: none;
 }
 .featureLink h3 { font-size: 1.08rem; }
-.featureLink p { margin-top: 4px; font-size: .85rem; line-height: 1.45; }
 .featureLink > div { min-width: 0; overflow-wrap: anywhere; }
 .featureArrow { flex: none; margin-inline-start: auto; color: var(--muted); }
 .featureLink:is(:focus-visible, :active) .iconTile {

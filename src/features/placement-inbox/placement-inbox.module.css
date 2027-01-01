@@ -3,9 +3,6 @@
 .hero button:focus-visible { outline-color: var(--feature-ink); }
 .hero p { color: var(--feature-muted); margin-top: 10px; line-height: 1.5; }
 .headingIcon { width: .72em; height: .72em; vertical-align: -.02em; margin-inline-end: .12em; color: #e9d4ab; }
-.hero .heroHint { color: var(--feature-muted); font-size: .84rem; }
-.hero .connectionStatus { color: #e9d4ab; font-size: .9rem; }
-.hero .connectionStatus:empty { margin: 0; }
 .manualLink { display: inline-block; color: var(--feature-ink); margin-top: 9px; text-underline-offset: 4px; }
 .heroButton { min-height: 44px; padding: 9px 15px; border: 1px solid transparent; border-radius: 9px; background: var(--feature-action); color: var(--feature-action-ink); font-weight: 730; }
 .heroButton:hover:not(:disabled) { background: var(--feature-action-hover); }
@@ -44,8 +41,6 @@
 .actions button:disabled { opacity: .55; cursor: default; }
 .cardTitle { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .cardTitle h3 { overflow-wrap: anywhere; }
-.alert { padding: 14px 17px; background: var(--accent-tint); color: var(--accent); border: 1px solid var(--border); border-radius: 10px; margin: 16px 0; }
-.alert a { color: inherit; margin-left: 6px; font-weight: 650; }
 .reviewTitle { display: flex; align-items: baseline; gap: 10px; margin: 20px 0 10px; }
 .reviewTitle span { font-size: .84rem; color: var(--muted); }
 

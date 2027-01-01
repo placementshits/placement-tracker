@@ -53,12 +53,12 @@ function HomeScreen({ signedIn }: { signedIn: boolean }) {
     <section className={styles.featureSection} aria-labelledby="features-title">
       <h2 id="features-title">What you can do</h2>
       <div className={styles.features}>
-        <Feature icon="notice" title="Add an application" href="/apply" description="Paste a placement notice to fill in the details, then review your draft." />
-        <Feature icon="calendar" title="Deadline alerts" href="/dashboard" description="See what’s due today and turn on browser reminders." />
-        <Feature id="interview-prep" icon="rounds" title="Interview prep" href="/placement-kit" description="Find practice resources and create a prep plan for a saved application." />
-        <Feature icon="mail" title="Placement Inbox" href="/placement-inbox" description="Import hiring notices from Gmail or Outlook into your tracker." />
-        <Feature icon="trophy" title="Leaderboard" href="/leaderboard" description="See your rank by submitted applications." />
-        <Feature icon="notice" title="Placement Kit" href="/placement-kit" description="Browse resources for coding, aptitude, résumés, and mock interviews." />
+        <Feature icon="notice" title="Add an application" href="/apply" />
+        <Feature icon="calendar" title="Deadline alerts" href="/dashboard" />
+        <Feature id="interview-prep" icon="rounds" title="Interview prep" href="/placement-kit" />
+        <Feature icon="mail" title="Placement Inbox" href="/placement-inbox" />
+        <Feature icon="trophy" title="Leaderboard" href="/leaderboard" />
+        <Feature icon="notice" title="Placement Kit" href="/placement-kit" />
       </div>
     </section>
     <section className={styles.homeCta} aria-labelledby="next-application-title">
@@ -70,11 +70,10 @@ function HomeScreen({ signedIn }: { signedIn: boolean }) {
   </main>;
 }
 
-function Feature({ icon, title, href, description, id }: {
+function Feature({ icon, title, href, id }: {
   icon: PlacementIconName | "mail";
   title: string;
   href: string;
-  description: string;
   id?: string;
 }) {
   return <article id={id} className={styles.feature}>
@@ -82,7 +81,6 @@ function Feature({ icon, title, href, description, id }: {
       <span className={styles.iconTile}>{icon === "mail" ? <InboxIcon className={styles.glyph} /> : <Icon name={icon} />}</span>
       <div>
         <h3>{title}</h3>
-        <p>{description}</p>
       </div>
       <span className={styles.featureArrow} aria-hidden="true">↗</span>
     </Link>
@@ -152,7 +150,7 @@ export function PlacementGo({ screen, accountId, clerkReady, loginReturn = "/das
       }
     }
     updateDraft(next);
-    setFeedback(hasFields ? "Draft filled. Review the details before adding." : "No placement details found. Enter the details below.");
+    setFeedback(hasFields ? "Draft filled" : "No placement details found");
   }
 
   function pasteNotice(event: ClipboardEvent<HTMLTextAreaElement>) {
@@ -220,7 +218,7 @@ export function PlacementGo({ screen, accountId, clerkReady, loginReturn = "/das
     {screen === "home" && <HomeScreen signedIn={signedIn} />}
     {screen === "apply" && <main className={styles.flow}>
       <Link className={styles.back} href={signedIn ? "/dashboard" : "/"}>← {signedIn ? "Back to dashboard" : "Back to home"}</Link>
-      <div className={styles.pageHeading}><h1 id="application-step-title" tabIndex={-1}>{reviewing ? "Review Application" : "Add Application"}</h1><p>{reviewing ? details.company + " · " + details.role : "Paste a placement notice or enter the details yourself."}</p></div>
+      <div className={styles.pageHeading}><h1 id="application-step-title" tabIndex={-1}>{reviewing ? "Review Application" : "Add Application"}</h1>{reviewing && <p>{details.company} · {details.role}</p>}</div>
       {!reviewing && <>
       <section className={styles.card} aria-labelledby="paste-title">
         <h2 id="paste-title"><Icon name="notice" /> Paste placement notice</h2>

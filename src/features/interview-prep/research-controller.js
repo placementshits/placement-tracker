@@ -104,7 +104,7 @@ export function createResearchController({ form, prepItems, addPrepItem }) {
     const plan = researchForApplication();
     const message = plan
       ? "Web research checked " + new Date(plan.checkedAt).toLocaleDateString() + "."
-      : "Review the company and role before searching.";
+      : "";
     showResearch(plan, message, !!plan);
   }
 

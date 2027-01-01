@@ -2,7 +2,6 @@ import Link from "next/link";
 import styles from "./privacy.module.css";
 
 export const metadata = {
-  title: "Privacy Policy | PlacementGo",
   description: "How PlacementGo handles sign-in, applications, connected inboxes, interview prep, and leaderboard information.",
 };
 
@@ -40,8 +39,8 @@ export default function PrivacyPolicy() {
 
         <section id="inbox">
           <h2>Connected inboxes</h2>
-          <p>Connecting Gmail or Outlook is optional and separate from signing in. Placement Inbox requests read access to look for hiring notices. The scan can read message identifiers, sender information, subjects, previews, and message text to find and parse relevant notices.</p>
-          <p>When a notice is imported, PlacementGo saves the extracted application details, any detected form link, and an import identifier and timestamp in your tracker. When the connector uses Nango, Nango handles the mailbox authorization. Some Outlook connections request permission to stay connected between scans.</p>
+          <p>Connecting Gmail or Outlook is optional and separate from signing in. Placement Inbox requests read access to look for hiring notices. The scan can read message identifiers, sender information, subjects, previews, and message text to find and parse relevant notices. With Nango, scans can run while PlacementGo is closed.</p>
+          <p>When a notice is imported, PlacementGo saves the extracted application details, any detected form link, and an import identifier and timestamp in your tracker. When the connector uses Nango, Nango handles the mailbox authorization. Some Outlook connections request permission to stay connected between scans. Notices that need review retain the extracted fields, sender, and subject in your private Inbox. The database retains a message identifier after an import to prevent duplicates.</p>
           <p>You can disconnect from <Link href="/placement-inbox">Placement Inbox</Link> or revoke access from your mailbox provider’s account settings. Disconnecting stops future scans through that connection. You can remove previously imported entries in your dashboard.</p>
         </section>
 

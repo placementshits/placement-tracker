@@ -1,6 +1,7 @@
 import { element, formValues, get, addOptions } from "../../lib/browser-dom";
 import { dateKey, formatDate } from "../../lib/dates";
 import { browserStorage } from "../../lib/storage";
+import { showToast } from "../../lib/toast";
 import { loadWorkspace as fetchWorkspace, saveWorkspace, WorkspaceError } from "../../lib/workspace-storage";
 import { statuses, activeStatuses, eligibilityOptions, roundOutcomes, fieldNames, profileFields } from "./models";
 import { dismissMailImport, inboxRequest, notifyMailImports, syncPlacementMailbox, todayPlacementImports } from "../placement-inbox/mail-import";
@@ -25,6 +26,7 @@ export function initializeTracker(accountId) {
   const roundList = get("round-list");
   const prepItems = get("prep-items");
   const notice = get("notice");
+  const toast = get("dashboard-toast");
   const applicationViews = [...document.querySelectorAll("[data-application-view]")];
   const notificationButton = get("deadline-notifications");
   const notificationStatus = get("deadline-notification-status");
@@ -72,7 +74,8 @@ export function initializeTracker(accountId) {
       render();
       void refreshActivity();
       refreshImportButton();
-      notice.textContent = message;
+      notice.textContent = "";
+      showToast(toast, message);
       return "";
     } catch (error) {
       return error instanceof WorkspaceError ? error.message : "Your changes could not be saved.";
@@ -89,8 +92,6 @@ export function initializeTracker(accountId) {
   function renderMailAlerts(today) {
     const todayImports = todayPlacementImports(applications, today);
     get("today-inbox-alerts").hidden = !todayImports.length;
-    get("today-inbox-count").textContent = todayImports.length === 1 ? "1 notice added to your tracker"
-      : todayImports.length + " notices added to your tracker";
     get("today-inbox-list").replaceChildren(...todayImports.slice(0, 5).map((entry) => {
       const item = element("li", "week-item");
       const details = element("div", "week-details");
@@ -119,10 +120,10 @@ export function initializeTracker(accountId) {
     notificationButton.disabled = !supported || Notification.permission === "denied";
     notificationButton.textContent = enabled ? "Turn off deadline notifications" : "Enable deadline notifications";
     notificationStatus.textContent = message || (!supported
-      ? "Desktop notifications aren’t available in this browser. Due dates still appear below."
+      ? "Notifications are unavailable in this browser."
       : Notification.permission === "denied"
-        ? "Notifications are blocked in your browser. You can allow them in site settings."
-        : "Deadline notifications work while this dashboard is open.");
+        ? "Allow notifications in browser site settings."
+        : "");
   }
 
   function render() {
@@ -168,11 +169,6 @@ export function initializeTracker(accountId) {
     get("empty-title").textContent = !visible.length && applicationView === "ongoing" ? "No ongoing applications"
       : !visible.length && applicationView === "due" ? "Nothing due today"
         : applications.length ? "No matching applications" : "No applications yet";
-    get("empty-message").textContent = !visible.length && applicationView === "ongoing"
-      ? "Applications with a form to fill, an assessment, or an interview appear here, along with submitted applications."
-      : !visible.length && applicationView === "due" ? "Check Next steps this week for upcoming deadlines and rounds."
-        : applications.length ? "Try a different search or status filter."
-          : "Add a company and role to start tracking your placement search.";
   }
 
   function relatedApplicationItem(entry, details, date = "") {
@@ -497,7 +493,7 @@ export function initializeTracker(accountId) {
     const { localApplications, localProfile, hasProfile } = importCandidates();
     if (!localApplications.length && !hasProfile) return;
     if (!window.confirm("Copy the saved data from this browser into the account you’re currently signed into?")) return;
-    const error = await commit([...applications, ...localApplications], "Browser data copied to your tracker.", hasProfile ? localProfile : profile);
+    const error = await commit([...applications, ...localApplications], "Imported", hasProfile ? localProfile : profile);
     if (error && !events.signal.aborted) notice.textContent = error;
   });
 
@@ -586,7 +582,7 @@ export function initializeTracker(accountId) {
   listen(profileForm, "submit", async (event) => {
     event.preventDefault();
     const nextProfile = formValues(profileForm, profileFields);
-    const error = await commit(applications, "Profile saved. Eligibility checks are up to date.", nextProfile);
+    const error = await commit(applications, "Saved", nextProfile);
     if (events.signal.aborted) return;
     if (error) {
       get("profile-error").textContent = error;
@@ -631,7 +627,7 @@ export function initializeTracker(accountId) {
     const updated = editingId
       ? applications.map((item) => item.id === editingId ? entry : item)
       : [entry, ...applications];
-    const error = await commit(updated, editingId ? "Application updated." : "Application added.");
+    const error = await commit(updated, "Saved");
     if (error) {
       if (!events.signal.aborted) setFormError(error);
       return;
@@ -649,13 +645,14 @@ export function initializeTracker(accountId) {
     else dialog.close();
   });
 
-  async function loadWorkspace() {
+  async function loadWorkspace(onlyIfChanged = false) {
     try {
       const workspace = await fetchWorkspace(accountId, events.signal);
-      if (events.signal.aborted || workspace.revision < revision) return;
+      if (events.signal.aborted || workspace.revision < revision ||
+          (onlyIfChanged && (saving || dialog.open || profileDialog.open || (storageReadable && workspace.revision === revision)))) return;
       ({ revision, applications, profile } = workspace);
       storageReadable = true;
-      get("workspace-status").textContent = "Your private tracker is ready";
+      get("workspace-status").textContent = "";
       get("edit-profile").disabled = false;
       render();
       refreshImportButton();
@@ -717,7 +714,10 @@ export function initializeTracker(accountId) {
     refreshAfterInboxImport();
   });
   void loadWorkspace().then(syncMailbox);
-  const inboxClock = setInterval(syncMailbox, inboxPollInterval);
+  const inboxClock = setInterval(() => {
+    void syncMailbox();
+    if (!document.hidden && !saving && !dialog.open && !profileDialog.open) void loadWorkspace(true);
+  }, inboxPollInterval);
   function refreshDate() {
     if (storageReadable && renderedDay !== dateKey()) {
       render();

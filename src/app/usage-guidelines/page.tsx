@@ -1,8 +1,6 @@
 import Link from "next/link";
 import styles from "@/features/workspace-access/placement-go.module.css";
 
-export const metadata = { title: "Usage guidelines | PlacementGo" };
-
 export default function UsageGuidelines() {
   return <main className={styles.flow}>
       <div className={styles.pageHeading}><h1>Usage guidelines</h1></div>

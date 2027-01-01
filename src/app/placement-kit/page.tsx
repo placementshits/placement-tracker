@@ -4,7 +4,6 @@ import resources from "@/features/placement-kit/resources.json";
 import styles from "@/features/placement-kit/placement-kit.module.css";
 
 export const metadata: Metadata = {
-  title: "Placement Kit | PlacementGo",
   description: "Find campus placement resources for coding, resumes, internships, interviews, and more.",
 };
 

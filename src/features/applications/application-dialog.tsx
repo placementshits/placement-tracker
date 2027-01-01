@@ -33,7 +33,7 @@ export function ApplicationDialog() {
               <button type="button" className="secondary" id="run-research">Search the web for a prep plan</button>
               <button type="button" className="secondary" id="research-example">View sourced example</button>
             </div>
-            <p className="field-hint research-status" id="research-status" aria-live="polite">Review the company and role before searching.</p>
+            <p className="field-hint research-status" id="research-status" aria-live="polite"></p>
             <section id="research-results" aria-label="Research results" hidden>
               <div id="research-plan"></div>
               <button type="button" className="secondary" id="use-research" hidden>Add recommendations to Interview Prep</button>
@@ -66,7 +66,7 @@ export function ApplicationDialog() {
               <label>Backlog rules <input name="backlogs" maxLength={160} placeholder="e.g. No active backlogs" /></label>
             </div>
             <div className="eligibility-rules">
-              <p className="field-hint">Add the company’s exact rules for an automatic check against My profile. Use comma-separated values for branches and years.</p>
+              <p className="field-hint">Separate branches and years with commas.</p>
               <div className="field-grid">
                 <label>Accepted branch codes <input name="acceptedBranches" maxLength={160} placeholder="e.g. CSE, IT" /></label>
                 <label>Accepted graduation years <input name="acceptedYears" maxLength={80} placeholder="e.g. 2027, 2028" pattern="[0-9]{4}(\s*,\s*[0-9]{4})*" /></label>
@@ -78,9 +78,8 @@ export function ApplicationDialog() {
           <fieldset>
             <legend>Interview prep</legend>
             <div className="field-grid">
-              <label>Interview date <input id="prep-date" type="date" aria-describedby="prep-date-hint" /></label>
+              <label>Interview date <input id="prep-date" type="date" /></label>
             </div>
-            <p className="field-hint prep-date-hint" id="prep-date-hint">This date also appears in your placement rounds and alerts.</p>
             <label>Topics to prepare <textarea id="prep-topics" rows={3} maxLength={1500} placeholder="e.g. SQL joins, data structures, final-year project"></textarea></label>
             <div className="prep-checklist">
               <h3>Prep checklist</h3>
@@ -93,7 +92,6 @@ export function ApplicationDialog() {
           </fieldset>
           <fieldset className="rounds-section">
             <legend>Placement rounds</legend>
-            <p className="field-hint" id="rounds-hint">Add each round in the order you expect to take it.</p>
             <div id="round-list"></div>
             <button type="button" className="secondary" id="add-round">+ Add round</button>
           </fieldset>

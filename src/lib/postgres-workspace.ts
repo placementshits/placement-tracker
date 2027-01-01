@@ -3,6 +3,7 @@ import type { WorkspaceSnapshot } from "./workspace-storage";
 import { postgresConfig } from "./postgres-config.mjs";
 
 let workspacePool: Pool | undefined;
+let inboxSchemaPresent = false;
 
 export function postgresPool() {
   if (workspacePool) return workspacePool;
@@ -14,6 +15,16 @@ export function postgresPool() {
     // An idle connection can fail when the local server stops. The next request reconnects.
   });
   return workspacePool;
+}
+
+export async function inboxStorageReady() {
+  if (inboxSchemaPresent) return true;
+  if (!postgresConfig()) return false;
+  const { rows } = await postgresPool().query<{ available: boolean }>(
+    "SELECT to_regclass('public.placement_inbox_notices') IS NOT NULL AS available",
+  );
+  inboxSchemaPresent = rows[0].available;
+  return inboxSchemaPresent;
 }
 
 const upsertStudent = `
@@ -39,22 +50,27 @@ export async function readPostgresActivity(accountId: string) {
   return result.rows;
 }
 
-export async function readPostgresWorkspace(accountId: string): Promise<WorkspaceSnapshot> {
+export async function readPostgresWorkspace(accountId: string): Promise<WorkspaceSnapshot & { inboxReviewCount: number }> {
   await postgresPool().query(upsertStudent, [accountId]);
-  const result = await postgresPool().query<WorkspaceSnapshot>(`
+  const reviewCount = await inboxStorageReady() ? `(
+    SELECT count(*)::int FROM public.placement_inbox_notices
+    WHERE account_id = workspace.account_id AND review IS NOT NULL
+  )` : "0";
+  const result = await postgresPool().query<WorkspaceSnapshot & { inboxReviewCount: number }>(`
     SELECT revision, profile, COALESCE((
       SELECT jsonb_agg(application ORDER BY position)
       FROM public.placement_applications
       WHERE account_id = workspace.account_id
-    ), '[]'::jsonb) AS applications
+    ), '[]'::jsonb) AS applications, ${reviewCount} AS "inboxReviewCount"
     FROM public.placement_workspaces AS workspace
     WHERE account_id = $1
   `, [accountId]);
 
-  return result.rows[0] ?? { revision: 0, applications: [], profile: {} };
+  return result.rows[0] ?? { revision: 0, applications: [], profile: {}, inboxReviewCount: 0 };
 }
 
 export async function writePostgresWorkspace(accountId: string, workspace: WorkspaceSnapshot) {
+  const trackInboxNotices = await inboxStorageReady();
   const client = await postgresPool().connect();
   let discardConnection = false;
   try {
@@ -90,6 +106,12 @@ export async function writePostgresWorkspace(accountId: string, workspace: Works
     await client.query(`
       DELETE FROM public.placement_applications
       WHERE account_id = $1 AND NOT (application_id = ANY($2::text[]))
+    `, [accountId, workspace.applications.map(({ id }) => id)]);
+    if (trackInboxNotices) await client.query(`
+      INSERT INTO public.placement_inbox_notices (account_id, notice_id)
+      SELECT $1, id FROM unnest($2::text[]) AS marks(id) WHERE id ~ '^mail:[0-9a-f]{64}$'
+      ON CONFLICT (account_id, notice_id) DO UPDATE SET review = NULL
+      WHERE placement_inbox_notices.review IS NOT NULL
     `, [accountId, workspace.applications.map(({ id }) => id)]);
     await client.query("COMMIT");
     return true;

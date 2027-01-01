@@ -6,8 +6,7 @@ export function Dashboard() {
           <section className="page-intro" aria-labelledby="page-title">
             <div>
               <h1 id="page-title" tabIndex={-1}>My placements</h1>
-              <p>Track applications, check eligibility, and stay on top of each round.</p>
-              <p className="storage-label" id="workspace-status" role="status">Loading your private tracker…</p>
+              <p className="storage-label" id="workspace-status" role="status">Loading applications…</p>
             </div>
             <div className="intro-actions">
               <button type="button" className="secondary" id="paste-placement-notice">Paste placement notice</button>
@@ -27,7 +26,7 @@ export function Dashboard() {
           </section>
 
           <section className="application-panel inbox-alerts" id="today-inbox-alerts" aria-labelledby="today-inbox-title" hidden>
-            <div className="panel-header"><div><h2 id="today-inbox-title">Today’s hiring alerts</h2><p className="section-description" id="today-inbox-count"></p></div>
+            <div className="panel-header"><h2 id="today-inbox-title">Today’s hiring alerts</h2>
               <a className="secondary" href="/placement-inbox">View inbox</a>
             </div>
             <ul className="week-list" id="today-inbox-list"></ul>
@@ -89,18 +88,18 @@ export function Dashboard() {
             <div className="empty" id="empty" hidden>
               <span className="empty-icon" aria-hidden="true">▤</span>
               <h3 id="empty-title"></h3>
-              <p id="empty-message"></p>
             </div>
           </section>
           <section className="application-panel week-panel" aria-labelledby="week-title">
             <div className="panel-header">
-              <div><h2 id="week-title">Next steps this week</h2><p className="section-description">Application deadlines, forms, and upcoming rounds.</p></div>
+              <h2 id="week-title">Next steps this week</h2>
             </div>
             <ul className="week-list" id="week-list" hidden></ul>
-            <p className="week-empty" id="week-empty">No upcoming items. Add a deadline, round date, or next-action date to an application.</p>
+            <p className="week-empty" id="week-empty">No upcoming items.</p>
           </section>
 
-          <p className="notice" id="notice" role="status" aria-live="polite"></p>
+          <p className="notice" id="notice" role="status"></p>
+          <div className="app-toast" id="dashboard-toast" role="status" />
           <button type="button" className="secondary" id="import-local-workspace" hidden>Import applications and profile from this browser</button>
         </main>
   );

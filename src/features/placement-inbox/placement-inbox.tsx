@@ -5,6 +5,7 @@ import { SignInButton } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Application } from "@/features/applications/models";
 import { formatDate } from "@/lib/dates";
+import { showToast } from "@/lib/toast";
 import { addApplicationToWorkspace, loadWorkspace } from "@/lib/workspace-storage";
 import { providerLabels, readPlacementEmail, safePlacementFormUrl, type MailProvider, type PlacementEmail } from "./placement-email";
 import {
@@ -31,20 +32,25 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
   const [saving, setSaving] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [connecting, setConnecting] = useState<MailProvider | null>(null);
-  const [message, setMessage] = useState(callback === "admin-approval"
-    ? "Ask your college IT administrator to approve PlacementGo’s read-only Outlook access. You can still add applications manually."
-    : callback === "unavailable" ? "The Outlook connection did not complete. Try again or add an application manually."
-    : callback === "connected" ? "Outlook connected. Checking for hiring notices." : "");
   const [notifications, setNotifications] = useState(false);
-  const [connectionMessage, setConnectionMessage] = useState("");
   const [supportsNotifications, setSupportsNotifications] = useState(false);
   const seen = useRef(new Set<string>());
   const scanning = useRef(false);
   const lastScan = useRef(0);
   const manualImport = useRef<HTMLDetailsElement>(null);
   const connectHeading = useRef<HTMLHeadingElement>(null);
-  const alertsHeading = useRef<HTMLHeadingElement>(null);
+  const toast = useRef<HTMLDivElement>(null);
   const outlookReady = available.length > 0;
+
+  const notify = useCallback((message: string) => {
+    if (toast.current) showToast(toast.current, message);
+  }, []);
+
+  useEffect(() => {
+    if (callback === "admin-approval") notify("Outlook needs college IT approval.");
+    else if (callback === "unavailable") notify("Couldn’t connect Outlook.");
+    else if (callback === "connected") notify("Outlook connected.");
+  }, [callback, notify]);
 
   useEffect(() => {
     function openManualImport() {
@@ -86,13 +92,13 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
       setSaved(new Set(applications.map(({ id }) => id)));
       if (count || toReview || warnings.length || !automatic) {
         const parts = [...warnings];
-        if (count) parts.push(count === 1 ? "1 hiring notice added to your tracker." : count + " hiring notices added to your tracker.");
-        if (toReview) parts.push(toReview === 1 ? "1 notice needs your review." : toReview + " notices need your review.");
-        setMessage(parts.join(" ") || "No new placement notices found.");
+        if (count) parts.push(count === 1 ? "1 new notice" : count + " new notices");
+        if (toReview) parts.push(toReview + " to review");
+        notify(parts.join(" · ") || "No new notices");
       }
       notifyMailImports(count);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not scan your inbox.");
+      notify(error instanceof Error ? error.message : "Couldn’t scan inbox.");
       if (automatic) {
         try { await refreshConnections(); }
         catch { setConnected([]); }
@@ -101,7 +107,7 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
       scanning.current = false;
       setBusy(false);
     }
-  }, [accountId, addNotices, refreshConnections]);
+  }, [accountId, addNotices, notify, refreshConnections]);
 
   useEffect(() => {
     const supported = typeof Notification !== "undefined";
@@ -110,13 +116,15 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
     if (!accountId) return;
     const abort = new AbortController();
     void refreshConnections(abort.signal).catch(() => {});
+    if (nango) void inboxRequest<{ notices: PlacementEmail[] }>("reviews", undefined, abort.signal)
+      .then(({ notices }) => { if (!abort.signal.aborted) addNotices(notices); }).catch(() => {});
     void loadWorkspace(accountId, abort.signal).then(({ applications }) => {
       if (abort.signal.aborted) return;
       setSaved((ids) => new Set([...ids, ...applications.map(({ id }) => id)]));
       setImports(importedPlacementNotices(applications));
     }).catch(() => {});
     return () => abort.abort();
-  }, [accountId, refreshConnections]);
+  }, [accountId, addNotices, nango, refreshConnections]);
 
   useEffect(() => {
     if (!provider) return;
@@ -143,7 +151,6 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
   async function updateConnection(action: "connect" | "disconnect", mailProvider?: MailProvider) {
     setBusy(true);
     const label = mailProvider ? providerLabels[mailProvider] : "mailbox";
-    setConnectionMessage(action === "connect" ? "Opening " + label + " sign-in…" : "Disconnecting " + label + "…");
     if (action === "connect" && mailProvider) setConnecting(mailProvider);
     try {
       if (action === "connect" && nango) {
@@ -157,14 +164,10 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
             if (event.type === "connect") {
               connectedSuccessfully = true;
               modal.close();
-              void refreshConnections().then(() => setConnectionMessage(label + " connected."))
-                .catch(() => setConnectionMessage("Mailbox connected. Reload to refresh the inbox."));
-            } else if (event.type === "ready") {
-              setConnectionMessage("Continue in the " + label + " connection window.");
-            } else if (event.type === "error") {
-              setConnectionMessage("Email authorization did not finish. Try again or contact your college IT team if approval is required.");
-            } else if (event.type === "close" && !connectedSuccessfully) {
-              setConnectionMessage("Connection closed. You can choose an email provider to try again.");
+              void refreshConnections().then(() => notify(label + " connected"))
+                .catch(() => notify("Refresh to see your connection."));
+            } else if (event.type === "error" && !connectedSuccessfully) {
+              notify("Couldn’t connect " + label + ".");
             }
           },
         });
@@ -174,10 +177,10 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
       } else {
         await inboxRequest(action, mailProvider);
         await refreshConnections();
-        setConnectionMessage(label + " disconnected.");
+        notify(label + " disconnected");
       }
     } catch (error) {
-      setConnectionMessage(error instanceof Error ? error.message : "The mailbox could not be updated.");
+      notify(error instanceof Error ? error.message : "Couldn’t update connection.");
     } finally {
       setBusy(false);
       setConnecting(null);
@@ -187,12 +190,12 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
   async function extract(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = mailText.trim();
-    if (!text) { setMessage("Paste a placement email first."); return; }
+    if (!text) { notify("Paste an email first."); return; }
     const subject = text.match(/^subject:\s*([^\r\n]+)/im)?.[1] ?? "";
     const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
     const id = "paste:" + Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
     const count = addNotices([{ ...readPlacementEmail(subject, text), id, subject }]);
-    setMessage(count ? "Hiring notice ready to review." : "This email is already in your review list.");
+    notify(count ? "Ready for review" : "Already in review");
   }
 
   function edit(id: string, field: "company" | "role" | "deadline" | "placementFormUrl", value: string) {
@@ -203,18 +206,18 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
     event.preventDefault();
     if (!accountId || saving || saved.has(notice.id)) return;
     setSaving(notice.id);
-    setMessage("");
     const formUrl = safePlacementFormUrl(notice.placementFormUrl);
     try {
+      if (!notice.company.trim() || !notice.role.trim()) throw new Error("Enter the company and role before saving.");
       if (notice.placementFormUrl.trim() && !formUrl) throw new Error("Use a valid HTTPS application form link.");
       const application = placementEmailApplication(notice);
       await addApplicationToWorkspace(accountId, application);
       reportInboxImport(accountId);
       setImports((current) => importedPlacementNotices([application, ...current.filter(({ id }) => id !== application.id)]));
       setSaved((ids) => new Set([...ids, notice.id]));
-      setMessage(notice.company.trim() + " was saved to your dashboard.");
+      notify("Saved");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save the placement notice.");
+      notify(error instanceof Error ? error.message : "Couldn’t save notice.");
     } finally {
       setSaving(null);
     }
@@ -223,7 +226,6 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
   const visibleNotices = notices.filter(({ id }) => !saved.has(id));
   const todayCount = todayPlacementImports(imports).length;
   const pendingCount = visibleNotices.length;
-  const hasSavedNotice = imports.length > 0;
 
   function connectButton(mailProvider: MailProvider, label: string, className: string) {
     if (connected.includes(mailProvider)) {
@@ -244,7 +246,6 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
     <section className={styles.hero} aria-labelledby="connect-inbox">
       <div>
         <h1 id="connect-inbox" ref={connectHeading} tabIndex={-1}><InboxIcon className={styles.headingIcon} /> Placement Inbox</h1>
-        <p>Find college hiring emails, application forms, and deadlines in one place.</p>
         <div className={styles.actions}>
           {provider && <button type="button" className={styles.heroButton} disabled={busy}
             onClick={() => void scan()}>{busy ? "Checking inbox…" : "Check for new notices"}</button>}
@@ -256,19 +257,10 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
               {connectButton("google", "Connect Gmail", styles.heroButton)}
             </>}
         </div>
-        <p className={styles.connectionStatus} role="status">{connectionMessage}</p>
-        <p className={styles.heroHint}>{provider
-          ? connected.map((entry) => providerLabels[entry]).join(" and ") + " connected · Checks for hiring notices while your inbox or dashboard is open."
-          : nango ? (outlookReady ? "Connect Gmail, Outlook, or both. PlacementGo uses read-only access to find hiring notices."
-            : "Gmail and Outlook setup is pending. You can paste a placement email to import it now.")
-          : !outlookReady ? "Email setup is pending. Paste a placement email or add an application manually."
-          : !accountId ? "Sign in to PlacementGo, then choose your email account."
-          : "Read-only access. Hiring notices go straight to your tracker."}</p>
         {!outlookReady && !provider && <a className={styles.manualLink} href="#paste-inbox">Paste a placement email</a>}
       </div>
       <div className={styles.preview}>
         <h2>{todayCount === 1 ? "1 hiring alert today" : todayCount + " hiring alerts today"}</h2>
-        <p>New imports appear in your dashboard and here.</p>
         {accountId && <Link href="/dashboard" className={styles.previewButton}>View placement tracker <span aria-hidden="true">→</span></Link>}
       </div>
     </section>
@@ -278,18 +270,16 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
         <summary>{provider ? "Inbox settings" : "Other inbox options"}</summary>
         <div className={styles.optionBody}>
           {provider ? <>
-            <p>Browser alerts are optional. They appear while your inbox or dashboard is open.</p>
             <div className={styles.actions}>
               {supportsNotifications && !notifications && <button type="button" className="secondary" onClick={async () => {
                 const permission = await Notification.requestPermission();
                 setNotifications(permission === "granted");
-                setMessage(permission === "granted" ? "Desktop alerts are on." : "Desktop alerts are unavailable. New notices still appear here.");
+                notify(permission === "granted" ? "Desktop alerts on" : "Desktop alerts unavailable");
               }}>Turn on desktop alerts</button>}
               {notifications && <span>Desktop alerts are on</span>}
               {!nango && <button type="button" className="secondary" disabled={busy} onClick={() => void updateConnection("disconnect")}>Disconnect mailbox</button>}
             </div>
           </> : <>
-            <p>Does Microsoft ask for approval? Ask your college IT team to allow PlacementGo to read your Outlook mail.</p>
             <Link className="secondary" href="/apply">Add application manually</Link>
           </>}
         </div>
@@ -306,18 +296,16 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
       </details>
     </div>
 
-    {message && <p className={styles.alert} role="status">{message} {hasSavedNotice && accountId && <Link href="/dashboard">View dashboard</Link>}</p>}
     <section className={styles.feed} aria-labelledby="reviews">
-      <h2 className={styles.reviewTitle} id="reviews" ref={alertsHeading} tabIndex={-1}>Hiring alerts
+      <h2 className={styles.reviewTitle} id="reviews">Hiring alerts
         {pendingCount > 0 && <span>{pendingCount} to review</span>}
       </h2>
       {!visibleNotices.length && !imports.length && <div className={styles.empty}>
         <h3>{provider ? "No hiring alerts yet" : "Your inbox isn’t connected yet"}</h3>
-        <p>{provider ? "Matching placement emails will appear here." : "Connect an inbox or paste a placement email to start."}</p>
       </div>}
       {imports.slice(0, 20).map((entry) => <article key={entry.id} className={styles.panel}>
         <div className={styles.cardTitle}>
-          <div><p className={styles.noticeSource}>Added to your tracker</p><h3>{entry.company}</h3><p>{entry.role}</p></div>
+          <div><h3>{entry.company}</h3><p>{entry.role}</p></div>
           <span className="badge warn">{entry.status || "Saved"}</span>
         </div>
         <dl className={styles.noticeFacts}>
@@ -328,20 +316,21 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
         {entry.noticeProcess && <p>{entry.noticeProcess}</p>}
       </article>)}
       {visibleNotices.map((notice) => {
-        const isSaved = saved.has(notice.id);
         const requiresForm = notice.formRequired || Boolean(notice.placementFormUrl);
         return <form key={notice.id} className={styles.panel} noValidate onSubmit={(event) => save(event, notice)}>
           <div className={styles.cardTitle}>
             <div>
               <p className={styles.noticeSource}>{notice.sender ? "From " + notice.sender : notice.subject || "Imported email"}</p>
-              <h3>{notice.company || "Company to confirm"}</h3>
-              <p>{notice.role || "Role to confirm"}</p>
+              <h3>{notice.company || "Unknown company"}</h3>
+              {notice.role && <p>{notice.role}</p>}
             </div>
-            <span className="badge warn">{isSaved ? "Saved" : requiresForm ? "Form filling" : "Review needed"}</span>
+            <span className="badge warn">Review needed</span>
           </div>
           <dl className={styles.noticeFacts}>
             <div><dt>Deadline</dt><dd>{notice.deadline ? formatDate(notice.deadline) : "Check the notice"}</dd></div>
-            <div><dt>Next step</dt><dd>{requiresForm ? "Fill application form" : "Review and apply"}</dd></div>
+            <div><dt>Next step</dt><dd>{requiresForm
+              ? notice.placementFormUrl ? "Fill application form" : "Confirm the form link"
+              : "Review and apply"}</dd></div>
           </dl>
           {notice.noticeEligibility && <p>{notice.noticeEligibility}</p>}
           {notice.noticeProcess && <p>{notice.noticeProcess}</p>}
@@ -357,14 +346,13 @@ export function PlacementInbox({ accountId, available, canSignIn, callback, nang
               </div>
             </details>
             <div className={styles.actions}>
-              <button className="primary" type="submit" disabled={!accountId || isSaved || Boolean(saving) || !notice.company.trim() || !notice.role.trim()}>
-                {isSaved ? "Saved to tracker" : saving === notice.id ? "Saving…" : "Save to tracker"}
+              <button className="primary" type="submit" disabled={!accountId || Boolean(saving) || !notice.company.trim() || !notice.role.trim()}>
+                {saving === notice.id ? "Saving…" : "Save"}
               </button>
-              {!accountId && <small>Sign in to save this notice to your tracker.</small>}
-              {(!notice.company.trim() || !notice.role.trim()) && <small>Confirm the company and role before saving.</small>}
             </div>
         </form>;
       })}
     </section>
+    <div ref={toast} className="app-toast" role="status" />
   </main>;
 }

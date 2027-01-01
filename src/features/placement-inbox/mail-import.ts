@@ -1,7 +1,7 @@
 import type { Application } from "@/features/applications/models";
 import { dateKey } from "@/lib/dates";
-import { addApplicationsToWorkspace } from "@/lib/workspace-storage";
-import { safePlacementFormUrl, type MailProvider, type PlacementEmail } from "./placement-email";
+import { addApplicationsToWorkspace, loadWorkspace } from "@/lib/workspace-storage";
+import { canAutoImportPlacementEmail, placementEmailApplication, type MailProvider, type PlacementEmail } from "./placement-email";
 import { reportInboxImport } from "./inbox-activity";
 
 export async function inboxRequest<T>(action: string, provider?: MailProvider, signal?: AbortSignal): Promise<T> {
@@ -12,18 +12,7 @@ export async function inboxRequest<T>(action: string, provider?: MailProvider, s
   return data;
 }
 
-export function placementEmailApplication(notice: PlacementEmail, importedAt = new Date().toISOString()): Application {
-  const formUrl = safePlacementFormUrl(notice.placementFormUrl);
-  const needsForm = notice.formRequired || Boolean(formUrl);
-  return {
-    id: notice.id, company: notice.company.trim(), role: notice.role.trim(),
-    status: needsForm ? "Form filling" : "Saved", source: "Placement inbox",
-    eligibility: "Check requirements", deadline: notice.deadline,
-    noticeEligibility: notice.noticeEligibility, noticeProcess: notice.noticeProcess,
-    placementFormUrl: formUrl, nextAction: needsForm ? "Fill application form" : "",
-    actionDate: needsForm ? notice.deadline : "", rounds: notice.rounds, mailImportedAt: importedAt,
-  };
-}
+export { placementEmailApplication } from "./placement-email";
 
 export function importedPlacementNotices(applications: Application[]) {
   return applications.filter(({ mailImportedAt }) => mailImportedAt)
@@ -54,19 +43,25 @@ export function dismissMailImport(accountId: string, id: string) {
 }
 
 export async function syncPlacementMailbox(accountId: string, signal?: AbortSignal) {
-  const { notices, warnings = [] } = await inboxRequest<{ notices: PlacementEmail[]; warnings?: string[] }>("scan", undefined, signal);
+  const { notices, warnings = [], added } = await inboxRequest<{
+    notices: PlacementEmail[]; warnings?: string[]; added?: Application[];
+  }>("scan", undefined, signal);
+  if (added) {
+    if (added.length) reportInboxImport(accountId);
+    const { applications } = await loadWorkspace(accountId, signal);
+    return { added, applications, incomplete: notices, warnings };
+  }
   const dismissed = new Set(dismissedImports(accountId));
   const candidates = notices.filter(({ id }) => !dismissed.has(id));
-  const ready = (notice: PlacementEmail) => Boolean(notice.company.trim() && notice.role.trim());
   const importedAt = new Date().toISOString();
-  const result = await addApplicationsToWorkspace(accountId, candidates.filter(ready)
+  const result = await addApplicationsToWorkspace(accountId, candidates.filter(canAutoImportPlacementEmail)
     .map((notice) => placementEmailApplication(notice, importedAt)), signal);
   if (result.added.length) reportInboxImport(accountId);
-  return { ...result, incomplete: candidates.filter((notice) => !ready(notice)), warnings };
+  return { ...result, incomplete: candidates.filter((notice) => !canAutoImportPlacementEmail(notice)), warnings };
 }
 
 export function notifyMailImports(count: number) {
   if (!count || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-  try { new Notification("PlacementGo placement inbox", { body: count === 1 ? "A new hiring notice was added to your tracker." : count + " new hiring notices were added to your tracker." }); }
+  try { new Notification("PlacementGo placement inbox", { body: count === 1 ? "1 new hiring notice" : count + " new hiring notices" }); }
   catch { /* The in-app feed is available even if the browser blocks desktop alerts. */ }
 }

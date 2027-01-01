@@ -65,9 +65,6 @@ export function DraftResearch({ details, className, plan, pending, disabled, onP
 
   return <section className={className} aria-labelledby="draft-prep-title">
     <h2 id="draft-prep-title">Interview prep</h2>
-    <p className="field-hint">{details.jobDescription
-      ? "Generate a study plan from this job description and company interview research."
-      : `Generate a plan for ${details.company}. Add a job description for a more targeted plan.`}</p>
     <div className="button-row">
       <button type="button" className="primary" disabled={disabled || pending || !details.company.trim() || !details.role.trim()} onClick={generatePrep}>
         {pending ? "Searching…" : report ? "Regenerate interview prep" : "Generate interview prep"}

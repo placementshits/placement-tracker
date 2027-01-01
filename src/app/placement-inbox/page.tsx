@@ -4,8 +4,6 @@ import { nangoInboxReady, usesNangoInbox } from "@/lib/nango-inbox";
 import { workspaceAccountId } from "@/lib/account-access";
 import { clerkConfigured } from "@/lib/storage-mode";
 
-export const metadata = { title: "Placement Inbox | PlacementGo" };
-
 export default async function MailInboxPage({ searchParams }: { searchParams: Promise<{ mail?: string }> }) {
   const [accountId, params] = await Promise.all([workspaceAccountId(), searchParams]);
   const nango = usesNangoInbox();

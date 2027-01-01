@@ -66,11 +66,11 @@ export async function GET(request: Request) {
     if (new URL(request.url).searchParams.get("view") === "activity") {
       return json({ events: await readPostgresActivity(auth.accountId) });
     }
-    const workspace = await readPostgresWorkspace(auth.accountId);
+    const { inboxReviewCount, ...workspace } = await readPostgresWorkspace(auth.accountId);
     const checked = workspaceSchema.safeParse(workspace);
     if (!checked.success) return failure(500, "Your saved tracker data could not be read.");
     await syncLeaderboardName(auth.accountId, checked.data.applications);
-    return json(checked.data);
+    return json({ ...checked.data, inboxReviewCount });
   } catch { return failure(503, "The database could not be read."); }
 }
 
